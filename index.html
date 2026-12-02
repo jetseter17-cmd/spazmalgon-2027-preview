@@ -664,8 +664,23 @@ body, h1, p { margin: 0; }
   function selectLandscape() {
     if (!wideLandscape.matches || wideSheet) return;
     wideSheet = Object.assign(document.createElement('link'), {
-      rel: 'stylesheet', href: 'moment-landscape-wide.css?scenery=307', media: wideLandscape.media
+      rel: 'preload', as: 'style', href: 'moment-landscape-wide.css?scenery=307', media: wideLandscape.media
     });
+    wideSheet.onload = () => {
+      wideSheet.onload = null;
+      const card = scene.querySelector('.moment-reward');
+      // On a cold visit the wide WebPs can arrive after Stop. Keep the current
+      // landscape through the camera move and decode the upgrade once at rest.
+      const pending = new MutationObserver(applyAtRest);
+      function applyAtRest() {
+        if (button.disabled && card.inert) return;
+        pending.disconnect();
+        wideSheet.rel = 'stylesheet';
+      }
+      pending.observe(button, { attributes:true, attributeFilter:['disabled'] });
+      pending.observe(card, { attributes:true, attributeFilter:['inert'] });
+      applyAtRest();
+    };
     wideSheet.onerror = () => { wideSheet.remove(); wideSheet = null; };
     document.head.append(wideSheet);
   }
