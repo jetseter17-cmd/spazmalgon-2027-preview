@@ -45,6 +45,7 @@ export class MagicOrb {
     this.phase = { ...resting, wave: 0 };
     this.state = 'idle';
     this.clock = 0;
+    this.coreTurn = 0;
     this.frame = 0;
     this.dirty = true;
     this.visible = false;
@@ -299,13 +300,17 @@ export class MagicOrb {
       // The central knot keeps breathing during the calculation, with no reset of its clock.
       const opticalSpeed = (1 + 1.65 * this.phase.spin) * (1 - .86 * this.phase.collapse) * (1 - .72 * this.phase.result);
       this.clock += dt * this.settings.speed * opticalSpeed;
+      // Only a gathered knot acquires this extra angular velocity. Integrating
+      // the angle keeps the two streams continuous when the flash releases it.
+      const gathered = clamp((this.phase.collapse - .92) / .08, 0, 1);
+      this.coreTurn += dt * this.settings.speed * .34 * gathered * gathered * (3 - 2 * gathered);
       const ease = 1 - Math.exp(-5 * dt);
       this.pointer.x += (this.target.x - this.pointer.x) * ease;
       this.pointer.y += (this.target.y - this.pointer.y) * ease;
     }
     if (this.mode === 'webgl') {
       try {
-        this.field.render(this.clock, this.settings, this.phase, this.pointer, this.focus);
+        this.field.render(this.clock, this.settings, this.phase, this.pointer, this.focus, this.coreTurn);
       } catch (error) {
         this.field.dispose();
         this.field = null;
@@ -358,11 +363,12 @@ export class MagicOrb {
 // The same two displaced fronts guide the gas and the embedded dust. In the
 // particle pass the free stars have independent, inclined orbits in 3D.
 const orbFrontsGLSL = /* glsl */ `
+  uniform float uCoreTurn;
   // One continuous travel angle with bounded differential shear. This keeps the
   // coloured streams coherent even after leaving the countdown open for hours.
   float currentTurn(float t, float radius, float depth) {
     float inner = 1. - clamp(radius, 0., 1.);
-    return .098*t + (.10 + .19*inner)*sin(.17*t + .63*depth)
+    return .098*t + uCoreTurn + (.10 + .19*inner)*sin(.17*t + .63*depth)
          + .11*depth*sin(.12*t);
   }
   vec2 fronts(float a) {
@@ -466,6 +472,8 @@ const orbGasFragment = /* glsl */ `
     light += pow(min(warm, 3.), 1.85)*(.55*uWarm + vec3(.075,.035,.15));
     float hot = max(cool,warm);
     light *= 1. + uBloom*.12*smoothstep(.35,1.9,hot) + .17*uHover;
+    float gatheredRim = smoothstep(.92,1.,uCollapse) * smoothstep(.42,.78,fieldR);
+    light += gatheredRim * (.76*uCool*cool + .82*uWarm*warm);
 
     float coreR = length((p-center)*vec2(1.,1.05));
     float core = exp2(-coreR*coreR/.0031)*uCollapse;
@@ -563,6 +571,11 @@ const orbDustVertex = /* glsl */ `
     float edge=1.-smoothstep(.90,.989,length(pos));
     vLight=twinkle*clear*edge*tiny*(.16+.42*depth+.48*bright)*(1.+.23*uHover+swept*.9);
     vLight*=1.-.52*uCollapse; // the compact core stays luminous without clipping
+    // At full compression the additive sprites overlap. Give both original
+    // streams a bright moving rim and a gap where their violet gas shows through.
+    float thread = .5 + .5*cos(2.*a - 2.4*r + .65*z + .32*flow.y);
+    float compactLight = mix(.12,.64,smoothstep(.18,.84,thread));
+    vLight *= mix(1.,compactLight,smoothstep(.92,1.,uCollapse));
     float warm=clamp(.50+.49*cos(laneAngle)-.13*sin(laneAngle)+.23*sin(12.*grain.z+4.*grain.y),0.,1.);
     warm=mix(warm,id,.54*lane);
     vInk=mix(uCool*.86,uWarm*.94,warm);
@@ -643,7 +656,7 @@ function createOrbField(canvas, compact) {
       uNoise: {value:noise}, uPointer: {value:new THREE.Vector2()}, uFocus: {value:new THREE.Vector2()},
       uCool: {value:new THREE.Vector3()}, uWarm: {value:new THREE.Vector3()},
     };
-    for (const name of ['Time','PointScale','Size','Turbulence','Density','Opacity','Bloom','Hole',
+    for (const name of ['Time','CoreTurn','PointScale','Size','Turbulence','Density','Opacity','Bloom','Hole',
       'Hover','Spin','Collapse','Wave','WaveGlow','Flash','Open','Result','Cursor']) {
       uniforms['u'+name] = {value:0};
     }
@@ -707,8 +720,9 @@ function createOrbField(canvas, compact) {
       const rgb=parseInt(hex.slice(1),16);
       uniform.value.set(((rgb>>>16)&255)/255,((rgb>>>8)&255)/255,(rgb&255)/255);
     }
-    function render(clock,settings,phase,pointer,focus) {
+    function render(clock,settings,phase,pointer,focus,coreTurn) {
       uniforms.uTime.value=clock;
+      uniforms.uCoreTurn.value=coreTurn;
       uniforms.uSize.value=settings.size;
       uniforms.uTurbulence.value=settings.turbulence;
       uniforms.uDensity.value=settings.fogDensity;

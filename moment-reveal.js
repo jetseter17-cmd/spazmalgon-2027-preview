@@ -114,53 +114,6 @@ function openExpression(source, group, duration = 270) {
   }
 }
 
-function addSkyLights(nebula) {
-  const field = document.createElement('span');
-  field.className = 'moment-sky-knots';
-  // Coordinates from the 1585 × 992 Figma sky, shared by every image resolution.
-  const plateWidth = 1585, plateHeight = 992;
-  for (const [x, y] of [[1395,656], [1046,237], [1334,353], [1175,459], [820,407]]) {
-    const cloud = document.createElement('i');
-    cloud.style.left = (100 * x / plateWidth) + '%';
-    cloud.style.top = (100 * y / plateHeight) + '%';
-    field.append(cloud);
-  }
-  const starsByTint = [
-    ['128 194 255', [
-      [1369,550,46], [574,484,42], [1038,418,42], [1425,215,41], [1296,244,40],
-      [1378,474,39], [875,264,38], [1163,580,36], [910,357,36],
-    ]],
-    ['189 164 255', [
-      [352,190,55], [46,419,52], [183,465,51], [133,775,51], [225,543,51],
-      [327,311,50], [1487,477,50], [574,209,48], [452,182,47], [211,225,43],
-      [651,196,42], [409,392,41], [844,196,40], [764,582,40], [1438,853,40],
-      [1030,556,38], [364,538,38], [747,448,36],
-    ]],
-    ['246 161 236', [
-      [146,266,57], [375,653,56], [86,487,52], [315,422,50], [492,334,49],
-      [441,772,49], [46,219,49], [327,844,48], [404,293,45], [995,327,45],
-      [814,515,45], [419,473,43], [961,736,43], [305,614,42], [1180,871,39],
-      [1512,881,35],
-    ]],
-  ];
-  for (const [tint, stars] of starsByTint) {
-    for (const [x, y, diameter] of stars) {
-      const star = document.createElement('span');
-      star.className = diameter >= 45 ? 'moment-sky-star has-rays' : 'moment-sky-star';
-      star.style.left = (100 * x / plateWidth) + '%';
-      star.style.top = (100 * y / plateHeight) + '%';
-      star.style.width = (100 * diameter / plateWidth) + '%';
-      const period = 2.6 + (x % 41) * .058;
-      star.style.setProperty('--starlight', tint);
-      star.style.setProperty('--period', period.toFixed(2) + 's');
-      star.style.setProperty('--phase', (-period * ((x + y) % 97) / 97).toFixed(2) + 's');
-      star.style.setProperty('--angle', ((y % 32) - 16) + 'deg');
-      field.append(star);
-    }
-  }
-  nebula.append(field);
-}
-
 export function createMomentReveal(scene, resetCountdown, onOrbCue = () => {}) {
   const get = selector => scene.querySelector(selector);
   const clock = get('.moment-clock');
@@ -194,7 +147,22 @@ export function createMomentReveal(scene, resetCountdown, onOrbCue = () => {}) {
   let numberFlight = null, flightStart = 0;
   let outgoingCard = null, returningGlobe = null;
 
-  addSkyLights(get('.moment-nebula'));
+  function setPrediction(text) {
+    // Keep every character in the line from the start so the centred lines
+    // wrap and align exactly as they will when the wish is fully printed.
+    let time = 145;
+    wish.replaceChildren(...Array.from(text, character => {
+      if (character === ' ') {
+        time += 12;
+        return document.createTextNode(' ');
+      }
+      const letter = document.createElement('span');
+      letter.textContent = character;
+      letter.style.setProperty('--print-at', time + 'ms');
+      time += /[.!?]/.test(character) ? 160 : /[,—]/.test(character) ? 95 : 28;
+      return letter;
+    }));
+  }
 
   const inkMeasure = document.createElement('canvas').getContext('2d');
   function alignInk(element) {
@@ -372,7 +340,7 @@ export function createMomentReveal(scene, resetCountdown, onOrbCue = () => {}) {
     outline.setAttribute('d', path);
     badge.replaceChildren(shown, badgeDrawing);
     badge.setAttribute('aria-label', value ? 'Твоё число года — ' + shown : '2027 год');
-    wish.textContent = predictions[value];
+    setPrediction(predictions[value]);
     card.toggleAttribute('data-new-year', !value);
     const groups = snapshot.map(expression);
     groups.forEach(group => { group.style.visibility = 'hidden'; });
@@ -413,9 +381,9 @@ export function createMomentReveal(scene, resetCountdown, onOrbCue = () => {}) {
       stage('number');
       magic.play(routes, 565);
     }
-    function handOff(source, target) {
-      lit(source, false);
-      lit(target);
+    function dissolveAfter(delay, source, revealNext) {
+      after(delay - 100, () => lit(source, false));
+      after(100, revealNext);
     }
 
     if (value) {
@@ -438,17 +406,16 @@ export function createMomentReveal(scene, resetCountdown, onOrbCue = () => {}) {
       after(628, () => {
         magic.play(groups.flatMap((group, i) => unite(group.querySelectorAll('b'), partials[i], hues[i])), 630);
       });
-      after(245, () => handOff(addends, subtotals));
+      dissolveAfter(245, addends, () => lit(subtotals));
       after(440, () => stage('sum'));
       after(480, () => magic.play(unite(partials, total), 760));
-      after(345, () => handOff(subtotals, total));
+      dissolveAfter(345, subtotals, () => lit(total));
       for (let i = 0; i < steps.length - 1; i++) {
         const previous = steps[i], next = steps[i + 1], finalDigit = i === steps.length - 2;
-        after(605, () => {
+        dissolveAfter(605, total, () => {
           const group = expression(previous);
           reduction.replaceChildren(group);
-          openExpression(total, group);
-          handOff(total, reduction);
+          lit(reduction);
         });
         after(580, () => {
           const sources = reduction.querySelectorAll('b');
@@ -458,7 +425,7 @@ export function createMomentReveal(scene, resetCountdown, onOrbCue = () => {}) {
             magic.play(unite(sources, total), 640);
           }
         });
-        if (!finalDigit) after(300, () => handOff(reduction, total));
+        if (!finalDigit) dissolveAfter(300, reduction, () => lit(total));
       }
       if (steps.length === 1) {
         after(605, () => revealNumber(unite([total], hero)));
@@ -467,19 +434,20 @@ export function createMomentReveal(scene, resetCountdown, onOrbCue = () => {}) {
       after(1400, () => stage('number'));
     }
     const magicGlobe = scene.dataset.orb === 'magic';
-    after(value ? 450 : 660, () => {
-      if (value) handOff(steps.length > 1 ? reduction : total, result);
-      else lit(result);
+    function lightResult() {
+      lit(result);
       if (magicGlobe) onOrbCue('reveal');
-    });
+    }
+    if (value) dissolveAfter(450, steps.length > 1 ? reduction : total, lightResult);
+    else after(660, lightResult);
     after(magicGlobe ? 500 : 1150, () => {
       if (!magicGlobe) lit(result, false);
       stage('exit');
     });
     // The pack catches the last part of the glass descent. Keep the numeral
     // in the reading plane until the rim has travelled out of view.
-    after(365, () => { card.dataset.reveal = 'pack'; });
-    after(425, () => {
+    after(455, () => { card.dataset.reveal = 'pack'; });
+    after(545, () => {
       stage('reward');
       if (magicGlobe) dockNumber(elapsed);
     });
@@ -709,7 +677,7 @@ export function createNumberMagic(canvas, sceneTime) {
     ink.clearRect(0, 0, box.width, box.height);
     // After crossing the midpoint, the printed ink takes over the luminous strokes.
     const arrival = 1 - .32 * ease(clamp((progress - .44) / .42));
-    const envelope = arrival * ease(clamp(progress / .055)) * (1 - ease(clamp((progress - .92) / .08)));
+    const envelope = arrival * ease(clamp(progress / .12)) * (1 - ease(clamp((progress - .74) / .26)));
     for (const g of groups) {
       for (const p of g.sparks) {
         const f = ease(clamp((progress - p.release) / (p.arrival - p.release)));
