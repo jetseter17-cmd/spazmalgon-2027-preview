@@ -1,0 +1,1782 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta name="robots" content="noindex, nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>До Нового года · Спазмалгон × ТНТ</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='19' r='15' fill='%23442264' stroke='%23cf75cb' stroke-width='2'/%3E%3Cpath d='M13 34h14M13 13c1.5-2 3-3 6-3' fill='none' stroke='%23ffe39e' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preload" href="background.webp" as="image" media="(max-width: 800px)">
+<link rel="preload" href="orb.webp" as="image" media="(max-width: 800px)">
+<link rel="preload" as="style" href="moment-art.css" media="(width > 800px)">
+<style>
+:root {
+  font-family: Inter, system-ui, -apple-system, sans-serif;
+  color: #fff8ff;
+  background: #170b24;
+  --muted: #e4d4eb;
+  --warm: #ffe39e;
+}
+*, *::before, *::after { box-sizing: border-box; }
+body, h1, p { margin: 0; }
+[hidden] { display: none !important; }
+.scene {
+  --unit: clamp(.64px, .111111svh, 1.22px);
+  --orb-size: calc(495 * var(--unit));
+  --clock-center: .41;
+  --horizon: calc(510 * var(--unit));
+  --heading-gap: calc(33 * var(--unit));
+  --stage-gap: calc(22 * var(--unit));
+  --intro-gap: calc(12 * var(--unit));
+  --action-gap: calc(37 * var(--unit));
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+  overflow: clip;
+  background: #170b24;
+}
+/* Both crops share the same horizon. The floor stays still as the globe approaches. */
+.scene::before, .scene::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  z-index: -1;
+  pointer-events: none;
+  transform: scaleX(-1);
+  background-image: url('background.webp');
+  background-repeat: no-repeat;
+  background-position-x: center;
+}
+.scene::before {
+  top: 0;
+  height: var(--horizon);
+  background-size: max(100%, calc(var(--horizon) * 2.222)) 125%;
+  background-position-y: top;
+}
+.scene::after {
+  top: var(--horizon);
+  height: max(180px, calc(100svh - var(--horizon)));
+  background-size: max(100%, calc(var(--horizon) * 2.222)) 500%;
+  background-position-y: bottom;
+  mask-image: linear-gradient(to bottom, #000 0%, #000d 25%, #0003 66%, transparent 90%);
+}
+.ambient {
+  position: absolute;
+  z-index: 0;
+  left: 49.2%;
+  top: 41%;
+  width: min(185%, 800px, 100vw);
+  height: min(calc(var(--orb-size) * .88), 400px);
+  transform: translate3d(-50%, -50%, 0);
+  pointer-events: none;
+}
+.header, .hero, .footer {
+  width: min(calc(100% - 80px), clamp(900px, 72vw, 1280px));
+  margin-inline: auto;
+}
+.header {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 17px;
+  padding-top: clamp(20px, 4.2svh, 46px);
+}
+.header .brand { width: 176px; height: auto; margin-inline-start: -6px; }
+.header .partnership { color: #d5bfdf; font-size: 20px; }
+.header .tnt { display: block; width: 80px; height: auto; }
+.main {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+}
+.hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: var(--heading-gap);
+}
+.copy, .intro, .response {
+  position: relative;
+  z-index: 2;
+  text-align: center;
+}
+.copy { width: 100%; }
+.copy h1 {
+  margin-inline: auto;
+  font-size: clamp(28px, calc(38 * var(--unit)), 48px);
+  font-weight: 700;
+  line-height: 1.21053;
+  letter-spacing: -.05em;
+  text-wrap: balance;
+}
+.heading-assembly {
+  position: absolute;
+  inset: 0 auto auto 0;
+  pointer-events: none;
+}
+.intro {
+  max-width: 850px;
+  margin: var(--intro-gap) auto 0;
+  color: var(--muted);
+  font-size: clamp(15px, calc(16 * var(--unit)), 20px);
+  line-height: 1.5;
+  letter-spacing: -.01em;
+}
+.response {
+  display: grid;
+  width: min(730px, calc(100% - 40px));
+  margin-top: var(--action-gap);
+  place-items: start center;
+}
+.actions, .predictions { grid-area: 1 / 1; }
+.actions { align-self: center; width: 100%; }
+.predictions {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.predictions:has(.wish[hidden]) { visibility: hidden; }
+.cta {
+  position: relative;
+  background: var(--warm);
+  border: 0;
+  border-radius: 100px;
+  color: #25152b;
+  font: inherit;
+  font-weight: 690;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background 160ms ease-out, box-shadow 160ms ease-out, transform 140ms ease-out;
+}
+@media (hover: hover) and (pointer: fine) {
+  .cta:not([aria-disabled="true"]):hover { background-color: #fff1c9; box-shadow: 0 4px 24px #ffe39e38; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cta--again:where(:not(:focus-visible)) { animation: repeat-button-in 220ms ease-out both; }
+  @keyframes repeat-button-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  .cta:not([aria-disabled="true"]):active { transform: scale(.97); transition-duration: 80ms; }
+}
+.cta:focus-visible { outline: 2px solid #fff4db; outline-offset: 4px; }
+.cta[aria-disabled="true"] { cursor: wait; }
+@media (prefers-reduced-motion: no-preference) {
+  .cta[aria-disabled="true"]::before, .cta[aria-disabled="true"]::after {
+    content: '';
+    position: absolute;
+    pointer-events: none;
+    opacity: 0;
+  }
+  .cta[aria-disabled="true"]::before {
+    inset: -2px;
+    border: 2px solid #fff2c3;
+    border-radius: inherit;
+    box-shadow: 0 0 8px #fbc1729c;
+    transform-origin: 50% 70%;
+    animation: button-wave 370ms ease-out;
+  }
+  /* One small texture carries the fragments along the expanding edge of the wave. */
+  .cta[aria-disabled="true"]::after {
+    --gold-spark: #fff4c9 0 1px, #ffd485 1.6px, transparent 2.6px;
+    --lilac-spark: #ffe6f7 0 .8px, #e2a3f0 1.3px, transparent 2px;
+    inset: -10px -12px;
+    transform-origin: 50% 84%;
+    background:
+      radial-gradient(circle at 2% 40%, var(--gold-spark)), radial-gradient(circle at 3% 66%, var(--lilac-spark)),
+      radial-gradient(circle at 8% 16%, var(--gold-spark)), radial-gradient(circle at 12% 85%, var(--gold-spark)),
+      radial-gradient(circle at 18% 8%, var(--lilac-spark)), radial-gradient(circle at 22% 93%, var(--lilac-spark)),
+      radial-gradient(circle at 31% 7%, var(--gold-spark)), radial-gradient(circle at 37% 94%, var(--gold-spark)),
+      radial-gradient(circle at 45% 5%, var(--lilac-spark)), radial-gradient(circle at 49% 95%, var(--lilac-spark)),
+      radial-gradient(circle at 57% 7%, var(--gold-spark)), radial-gradient(circle at 62% 93%, var(--gold-spark)),
+      radial-gradient(circle at 68% 5%, var(--lilac-spark)), radial-gradient(circle at 76% 94%, var(--lilac-spark)),
+      radial-gradient(circle at 81% 9%, var(--gold-spark)), radial-gradient(circle at 88% 85%, var(--gold-spark)),
+      radial-gradient(circle at 93% 17%, var(--lilac-spark)), radial-gradient(circle at 97% 67%, var(--lilac-spark)),
+      radial-gradient(circle at 99% 42%, var(--gold-spark));
+    animation: button-fragments 610ms 140ms ease-out;
+  }
+  @keyframes button-wave {
+    0% { transform: scale(.985, .94); opacity: .3; }
+    26% { opacity: 1; }
+    100% { transform: scale(var(--wave-width, 1.10), 1.65); opacity: 0; }
+  }
+  @keyframes button-fragments {
+    0% { transform: scale(.99, .94); opacity: 0; }
+    18% { opacity: 1; }
+    50% { opacity: .92; }
+    100% { transform: translateY(-8px) scale(var(--spark-width, 1.22), 1.82); opacity: 0; }
+  }
+}
+@media (max-width: 410px) {
+  .cta { --wave-width: 1.06; --spark-width: 1.06; }
+  .cta[aria-disabled="true"]::after { inset-inline: -5px; }
+}
+.cta--start { min-height: 60px; padding: 12px 29px; font-size: 19px; }
+.stage-slot {
+  position: relative;
+  margin-top: var(--stage-gap);
+  left: calc(var(--orb-size) * .008);
+  width: var(--orb-size);
+}
+.stage {
+  /* Center and bottom edge of the pedestal in the square orb asset. */
+  --orb-axis: 49.2%;
+  --foot: 94.8%;
+  position: relative;
+  z-index: 1;
+  justify-self: center;
+  width: var(--orb-size);
+  aspect-ratio: 1;
+  transform-origin: top left;
+  pointer-events: none;
+}
+.shadow {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+.shadow--reflection {
+  left: 37%;
+  top: calc(var(--foot) + 1.1%);
+  width: 52%;
+  height: 8%;
+  background: radial-gradient(ellipse closest-side, #f1ad754d, #dc916b24 48%, transparent);
+  transform: translate(-50%, -50%) rotate(-5deg);
+}
+.shadow--cast {
+  left: 66%;
+  top: calc(var(--foot) - .45%);
+  width: 86%;
+  height: 9%;
+  transform: translate(-50%, -50%) rotate(5deg);
+  background: radial-gradient(ellipse closest-side at 40% 47%, #14091c8c, #1b10234d 50%, #1b10231a 77%, transparent);
+}
+.shadow--contact {
+  left: var(--orb-axis);
+  top: calc(var(--foot) - 1.4%);
+  width: 64%;
+  height: 4.6%;
+  background: radial-gradient(ellipse closest-side, #100718d9, #13091ab3 62%, #190d224d 86%, transparent);
+  filter: blur(clamp(1px, .16vw, 2.2px));
+}
+.orb-art, .glass {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.fog {
+  position: absolute;
+  left: 11.9%;
+  top: 5.1%;
+  width: 74.6%;
+  height: 74.6%;
+  mask-image: radial-gradient(circle, #000 56%, #000d 61%, transparent 70%);
+}
+.glass { z-index: 1; }
+/* Keep the calculation legible while the illuminated trails cross the glass. */
+.stage::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 5% 13% 20% 11.9%;
+  background: radial-gradient(ellipse, #190d30b3 0%, #190d3080 30%, transparent 67%);
+  opacity: 0;
+  transition: opacity 230ms ease-out;
+}
+.scene[data-state="drawing"] .stage::after { opacity: 1; }
+.counter, .digit {
+  position: absolute;
+  z-index: 2;
+  left: var(--orb-axis);
+  top: calc(var(--clock-center) * 100%);
+  transform: translate(-50%, -50%);
+  text-align: center;
+}
+.counter {
+  display: flex;
+  justify-content: center;
+  gap: clamp(5px, calc(var(--orb-size) * .018), 12px);
+  color: #fffaff;
+  transition: opacity .42s, filter .42s;
+}
+.scene[data-state="drawing"] .counter { top: 38%; }
+.calculation {
+  display: none;
+  position: absolute;
+  z-index: 2;
+  left: var(--orb-axis);
+  top: 50%;
+  width: 70%;
+  transform: translateX(-50%);
+  text-align: center;
+  color: var(--warm);
+  font-weight: 600;
+  font-size: clamp(12px, calc(var(--orb-size) * .03), 20px);
+  line-height: 1.45;
+}
+.scene[data-state="drawing"] .calculation { display: block; }
+.calculation span { display: block; }
+.calculation .equation {
+  color: #fff8ff;
+  font-size: .9em;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 6px #170b24;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .scene[data-state="drawing"] .equation { animation: repeat-button-in 220ms 220ms ease-out both; }
+  .scene[data-state="drawing"] .sum-reduction { animation-delay: 880ms; }
+}
+.counter span {
+  display: flex;
+  position: relative;
+  min-width: 1.53em;
+  flex-direction: column;
+  align-items: center;
+  font-size: clamp(25px, calc(var(--orb-size) * .069), 45px);
+}
+.counter span + span::before {
+  content: ':';
+  position: absolute;
+  left: -.43em;
+  top: .29em;
+  font-size: .51em;
+  font-weight: 550;
+  color: var(--warm);
+}
+.counter b {
+  font-size: 1em;
+  font-weight: 720;
+  line-height: 1.1;
+  letter-spacing: -.05em;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 3px 20px #170021d9;
+}
+.counter small { margin-top: .68em; font-size: .27em; color: var(--muted); }
+.digit {
+  color: var(--warm);
+  text-shadow: 0 0 50px #fd72bd5c;
+}
+.digit b {
+  display: block;
+  font-size: clamp(68px, calc(var(--orb-size) * .255), 170px);
+  font-weight: 720;
+  letter-spacing: -.04em;
+  line-height: .9;
+}
+.digit span {
+  display: block;
+  margin-top: 14px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 690;
+  letter-spacing: .10em;
+  white-space: nowrap;
+}
+.footer {
+  position: relative;
+  z-index: 2;
+  padding-block: 12px clamp(14px, 2.55svh, 28px);
+  text-align: center;
+}
+.wish {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  width: 100%;
+  min-height: 72px;
+  place-items: center;
+  padding: 8px 28px;
+  border: 1px solid #b2989e;
+  border-radius: 20px;
+  background:
+    radial-gradient(ellipse at 4% 0%, #c0839866, transparent 49%),
+    radial-gradient(ellipse at 99% 100%, #59275d77, transparent 63%),
+    linear-gradient(145deg, #3d2843f5, #29192ff5 48%, #302137f7);
+  box-shadow: inset 0 1px 0 #ffe8d92e, 0 8px 26px #17091f62;
+}
+.wish::before {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  border: 1px solid #d9b5b85c;
+  border-radius: 15px;
+  pointer-events: none;
+}
+.wish::after {
+  content: '';
+  position: absolute;
+  top: 5px;
+  left: 17%;
+  width: 22%;
+  height: 1px;
+  background: linear-gradient(to right, transparent, #f4c5a780 28%, #ffe6c0 48%, #ddb2a878 69%, transparent);
+  filter: drop-shadow(0 0 3px #efa28794);
+  pointer-events: none;
+}
+.wish p {
+  max-width: 34em;
+  color: #fff6ef;
+  font-size: clamp(18px, 1.53vw, 30px);
+  font-weight: 500;
+  line-height: 1.32;
+  letter-spacing: -.018em;
+  text-wrap: balance;
+}
+.wish-assembly { position: absolute; pointer-events: none; }
+.wish[aria-busy="true"] p { opacity: .28; }
+.cta--again {
+  min-height: 47px;
+  padding: 10px 25px;
+  font-size: 16px;
+}
+.disclaimer { font-size: 16px; font-weight: 630; line-height: 1.35; }
+.legal { margin-top: 7px; color: #dbc9e2; font-size: 12px; line-height: 1.5; }
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.scene[data-state="drawing"] {
+  --orb-size: calc(640 * var(--unit));
+  --heading-gap: calc(58 * var(--unit));
+  --stage-gap: 0px;
+}
+.scene[data-state="result"] {
+  --orb-size: calc(545 * var(--unit));
+  --heading-gap: calc(23 * var(--unit));
+  --stage-gap: calc(16 * var(--unit));
+  --action-gap: calc(-2 * var(--unit));
+}
+.scene[data-state="drawing"] :is(.copy, .intro, .wish) { display: none; }
+.scene[data-state="drawing"] .response { height: 0; margin: 0; }
+.scene[data-state="drawing"] .cta[aria-disabled="true"] {
+  position: fixed;
+  left: var(--pressed-left);
+  top: var(--pressed-top);
+  width: var(--pressed-width);
+  height: var(--pressed-height);
+  pointer-events: none;
+  animation: button-out 280ms 200ms ease-out both;
+}
+@keyframes button-out {
+  from { opacity: 1; }
+  to { opacity: 0; visibility: hidden; }
+}
+@media (min-width: 801px) {
+  .header { gap: 0; padding-top: calc(24 * var(--unit)); }
+  .header .brand { width: 160px; margin-inline-start: 0; }
+  .header .partnership { margin-inline: 7px 28px; width: 20px; text-align: center; }
+  .cta--start { min-width: 288px; }
+  .cta--again { min-width: 327px; }
+  .wish { padding: 8px 34px; }
+  .wish p { max-width: 100%; font-size: 21px; line-height: 26px; letter-spacing: 0; }
+  .counter { gap: calc(var(--orb-size) * .0053); }
+  .counter span { min-width: 2em; font-size: clamp(23px, calc(var(--orb-size) * .0658), 47px); }
+  .counter span + span::before { left: -.24em; }
+  .disclaimer { font-size: 16px; line-height: 22px; font-weight: 600; }
+  .legal { margin-top: 5px; font-size: 12px; line-height: 18px; }
+  .footer { padding-block: 14px 15px; }
+}
+@media (max-width: 800px) {
+  .scene {
+    --unit: min(.25641vw, .118483svh, 1.12px);
+    --orb-size: calc(351 * var(--unit));
+    --horizon: calc(435 * var(--unit));
+    --heading-gap: calc(47 * var(--unit));
+    --stage-gap: calc(33 * var(--unit));
+    --intro-gap: calc(25 * var(--unit));
+    --action-gap: calc(33 * var(--unit));
+    overflow-wrap: break-word;
+  }
+  .scene[data-state="drawing"] {
+    --orb-size: calc(474 * var(--unit));
+    --heading-gap: calc(118 * var(--unit));
+  }
+  .scene[data-state="result"] {
+    --orb-size: calc(407 * var(--unit));
+    --heading-gap: calc(18 * var(--unit));
+    --stage-gap: calc(12 * var(--unit));
+    --action-gap: calc(4 * var(--unit));
+  }
+  .scene::before, .scene::after { background-position-x: 65%; }
+  .header, .hero, .footer { width: min(calc(100% - 36px), 460px); }
+  .header { gap: 11px; padding-top: calc(24 * var(--unit)); }
+  .header .brand { width: 142px; margin-inline-start: -4px; }
+  .header .partnership { font-size: 15px; }
+  .header .tnt { width: 57px; }
+  .copy h1 { font-size: clamp(27px, calc(35 * var(--unit)), 38px); line-height: 1.0857; }
+  .scene[data-state="result"] .copy h1 { font-size: clamp(26px, calc(33 * var(--unit)), 36px); line-height: 1.0909; }
+  .intro { max-width: 320px; font-size: 15px; line-height: 1.4; }
+  .counter small { font-size: .32em; }
+  .digit span { margin-top: 9px; font-size: clamp(10px, calc(var(--orb-size) * .03), 14px); }
+  .response { width: min(calc(100% - 36px), 452px); }
+  .cta--start { min-width: min(246px, 100%); min-height: 49px; padding: 11px 25px; font-size: 16px; }
+  .wish { min-height: 92px; padding: 9px 21px; border-radius: 17px; }
+  .wish::before { border-radius: 12px; }
+  .wish p { font-size: 17px; line-height: 1.35; }
+  .cta--again { min-width: min(303px, 100%); min-height: 45px; padding: 10px 21px; font-size: 15px; }
+  .footer { padding-block: 15px 20px; }
+  .disclaimer { font-size: 13px; line-height: 1.39; }
+  .legal { max-width: 47em; margin: 6px auto 0; font-size: 10px; line-height: 1.45; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+  .scene[data-state="drawing"] .cta { visibility: hidden; }
+}
+/* Desktop artwork follows the 1440 × 900 coordinate system of frame 264:8259. */
+.moment { display: none; }
+.moment-snow {
+  position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none;
+  mask-image: linear-gradient(to bottom, #000 87%, transparent 94%);
+}
+.scene > .moment-snow { z-index: 1; }
+.moment-comet-sky {
+  position: absolute; z-index: 1; top: 0; left: 50%; translate: -50% 0;
+  width: min(100%, 100vw); height: 55%; overflow: hidden; pointer-events: none;
+}
+.scene > .moment-comet-sky { z-index: -1; height: min(48svh, var(--horizon)); }
+.moment-comet { position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: 0; }
+.moment-comet::after {
+  content: ""; position: absolute; left: -7px; top: -6px; width: 14px; height: 12px;
+  background: radial-gradient(ellipse, #fff 0 11%, #eef5ffed 17%, var(--comet-color) 25%, transparent 68%);
+}
+.moment-comet-wake {
+  position: absolute; right: 0; top: -3px; width: var(--comet-tail); height: 6px;
+  transform-origin: right center;
+  background: linear-gradient(90deg, transparent, var(--comet-color) 68%, #edf3ff 97%, white);
+  clip-path: polygon(0 53%, 72% 21%, 94% 28%, 100% 44%, 100% 58%, 84% 73%, 55% 60%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .moment-comet-sky { display: none; }
+}
+@media (width > 800px) {
+  .scene { display: none; }
+  .moment {
+    --frame-height: min(max(100svh, 620px), 120vw);
+    --u: calc(var(--frame-height) / 900);
+    display: block;
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    height: max(100svh, 620px);
+    background: #080b20;
+    color: #fff;
+    font-family: "Moment Inter", Inter, Arial, sans-serif;
+    font-optical-sizing: none;
+    -webkit-font-smoothing: antialiased;
+    text-align: center;
+  }
+  .moment-scenery, .moment-center {
+    position: absolute;
+    top: 50%;
+    height: var(--frame-height);
+    transform: translateY(-50%);
+  }
+  .moment-scenery {
+    left: 50%; width: max(100%, calc(var(--frame-height) * 1.6));
+    transform: translate(-50%, -50%); pointer-events: none;
+  }
+  .moment-stars, .moment-nebula, .moment-ground, .moment-facets {
+    position: absolute;
+    pointer-events: none;
+  }
+  .moment-stars, .moment-nebula { inset: 0; }
+  .moment-stars { z-index: 1; opacity: .31; mix-blend-mode: screen; }
+  .moment-stars::before, .moment-nebula::before {
+    content: "";
+    position: absolute;
+  }
+  .moment-stars::before {
+    left: -5.035%; top: 50%; translate: 0 -51.79536%;
+    width: 110.06944%; aspect-ratio: 1585 / 992;
+  }
+  .moment-nebula::before {
+    inset: -5% -5% auto;
+    height: 88%;
+    background-position: center 62%;
+    mask-image: linear-gradient(to bottom, #000 82%, transparent);
+  }
+  .moment-ground, .moment-facets {
+    z-index: 2;
+    left: 50%; top: 66.7%; translate: -50% -65.2%;
+    width: max(100%, calc(1660 * var(--u))); aspect-ratio: 3;
+    mask-image: linear-gradient(to bottom, #000 81%, #000e 87%, #0008 94%, transparent);
+  }
+  .moment-facets { height: auto; }
+  .moment-dusk {
+    position: absolute; z-index: 3; inset: 69% 0 0;
+    background: linear-gradient(180deg, #080b2000, #090c2520 22%, #0c0e3088 58%, #0b0b23ed 91%);
+  }
+  .moment-scenery::after {
+    content: "";
+    position: absolute; inset: 100% 0 auto; height: 100vh;
+    background: #0b0b23;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .moment-facets { display: none; }
+}
+@media (width > 800px) {
+  .moment-center { inset-inline: 0; pointer-events: none; }
+  .moment-orb, .moment-shadow, .moment-button {
+    position: absolute; left: 50%; translate: -50% 0;
+  }
+  .moment-nebula::before { background-size: cover; background-repeat: no-repeat; }
+  .moment-stars::before, .moment-ground,
+  .moment-globe, .moment-shadow, .moment-tnt::before, .moment-teva, .moment-button::before {
+    background-size: 100% 100%; background-repeat: no-repeat;
+  }
+  .moment-orb {
+    left: calc(50% - 1.36 * var(--u)); top: 17.9004%;
+    width: calc(505.633 * var(--u)); aspect-ratio: 1;
+  }
+  .moment-globe, .moment-bowl { position: absolute; inset: 0; }
+  .moment-bowl {
+    /* The lower edge follows the lip of the original bronze mount. */
+    clip-path: polygon(0 0, 100% 0, 100% 69.15%, 73.1% 69.15%, 71.5% 70.3%,
+      69% 70.75%, 64% 71%, 49% 71.15%, 35% 71%, 29.3% 70.75%, 26.6% 70.3%,
+      24.7% 69.15%, 0 69.15%);
+  }
+  .moment-globe {
+    clip-path: polygon(0 68.65%, 24.7% 68.65%, 26.6% 69.8%, 29.3% 70.25%,
+      35% 70.5%, 49% 70.65%, 64% 70.5%, 69% 70.25%, 71.5% 69.8%, 73.1% 68.65%,
+      100% 68.65%, 100% 100%, 0 100%);
+  }
+  .moment-volume {
+    position: absolute; left: 11.72%; top: 3.125%; width: 74.22%; height: 75.6%;
+    border-radius: 50%; overflow: hidden; isolation: isolate;
+    background: radial-gradient(ellipse at 48% 49%,
+      rgb(16 21 66 / calc(.17 + .65 * var(--moment-core-opacity, .36))) 12%,
+      #151947b8 65%, #24285397 88%);
+  }
+  .moment-vortex, .moment-glass { position: absolute; display: block; pointer-events: none; }
+  .moment-vortex {
+    inset: 0; width: 100%; height: 100%;
+  }
+  .moment-clock, .moment-clock-caption, .moment-result { text-shadow: 0 1px 4px #0e123280; }
+  /* Match the optical rim inside the image's asymmetric transparent margins. */
+  .moment-glass { left: -4.35%; top: -6.4%; width: 110.15%; height: 108.9%; }
+  .moment-shadow {
+    left: calc(50% + 33.012 * var(--u)); top: 10.41556%;
+    width: calc(553.104 * var(--u)); height: calc(584.571 * var(--u));
+  }
+  .moment-brands {
+    position: absolute; inset: calc(24 * var(--u)) 2.72576% auto;
+    display: flex; justify-content: space-between; align-items: center;
+    pointer-events: none;
+  }
+  .moment-tnt {
+    position: relative; overflow: hidden;
+    width: calc(80 * var(--u)); height: calc(26.799 * var(--u));
+  }
+  .moment-tnt::before {
+    content: ""; position: absolute;
+    width: 99.82%; height: 160.45%; left: .09%; top: -30.23%;
+  }
+  .moment-teva { width: calc(82.702 * var(--u)); height: calc(29.16 * var(--u)); }
+  .moment-heading, .moment-intro, .moment-clock-caption, .moment-result {
+    position: absolute; inset-inline: 0; margin-inline: auto;
+  }
+  .moment-heading {
+    top: 9.35%;
+    font-size: calc(47 * var(--u)); line-height: calc(46 * var(--u)); font-weight: 700;
+    font-variation-settings: "opsz" 20;
+  }
+  .moment-glint {
+    position: absolute; display: block; pointer-events: none;
+    overflow: visible; translate: -50% -50%;
+  }
+  .moment-heading::before {
+    content: ""; position: absolute; left: 50%; translate: -50% 0;
+    top: calc(100% + 10 * var(--u)); width: min(60%, calc(620 * var(--u))); height: 1px;
+    background: linear-gradient(90deg, transparent, #afa8ff36 30%, #dad9ffbd 49%, white 50%, #dad9ffbd 51%, #afa8ff36 70%, transparent);
+  }
+  .moment-glint--title {
+    left: 50%; top: calc(100% + 10 * var(--u)); width: calc(53 * var(--u)); height: calc(30 * var(--u));
+    color: #a593ff;
+  }
+  .moment-clock-caption, .moment-clock small, .moment-number-label {
+    font-size: max(9px, calc(10 * var(--u)));
+    font-weight: 600; line-height: calc(14 * var(--u));
+  }
+  .moment-clock-caption { top: 32.18778%; }
+  .moment-clock {
+    position: absolute; top: 36.26667%; left: 50%; translate: -50% 0;
+    display: grid; grid-template-columns: repeat(4, calc(67.813 * var(--u)));
+  }
+  .moment-clock > span { position: relative; display: grid; justify-items: center; }
+  .moment-clock b {
+    font-size: calc(41 * var(--u)); line-height: calc(40 * var(--u)); font-weight: 700;
+    letter-spacing: -.04em; translate: calc(-1 * var(--u)) 0;
+  }
+  .moment-clock small { margin-top: calc(13.46 * var(--u)); }
+  /* The timer moves between two measured layouts on compositor transforms. */
+  .moment .moment-clock { transition: opacity 190ms ease-out; }
+  .moment .moment-clock b { transition: none; }
+  .moment[data-state="zoom"] .moment-clock > span + span::before,
+  .moment[data-state="zoom"] .moment-clock small { transition: none; }
+  .moment[data-state="countdown"] .moment-orb { transition: none; }
+  .moment .moment-snow { transition: opacity 180ms ease-out; }
+  .moment:not([data-state="countdown"], [data-state="reward"]) .moment-snow { opacity: 0; }
+  .moment-clock > span + span::before {
+    content: ":"; position: absolute; top: calc(8.42 * var(--u)); left: 0; translate: -50% 0;
+    font-size: calc(17 * var(--u)); line-height: calc(21 * var(--u)); color: #ffe39e;
+  }
+  .moment-result { top: 31.7%; display: grid; justify-items: center; gap: calc(8 * var(--u)); }
+  .moment-number { font-size: calc(82 * var(--u)); line-height: 1; letter-spacing: -.045em; }
+  .moment-intro {
+    top: 73.66667%; width: min(94%, calc(970 * var(--u)));
+    font-size: calc(27 * var(--u)); line-height: calc(24 * var(--u)); letter-spacing: -.01em;
+    text-shadow: 0 6px 14px #000000fa, 0 25px 25px #000000d9, 0 57px 34px #0008;
+  }
+  .moment-button {
+    top: 79.60222%; width: calc(310.076 * var(--u)); height: calc(67.462 * var(--u));
+    border: 0; border-radius: 999px; padding: 0 0 calc(.78 * var(--u));
+    background: transparent; color: #fff; cursor: pointer; pointer-events: auto;
+    font: inherit; font-size: calc(21 * var(--u)); letter-spacing: -.01em;
+    isolation: isolate; touch-action: manipulation;
+  }
+  .moment-button::before {
+    content: ""; position: absolute; z-index: -1;
+    top: -18.956%; left: 0; width: 100%; height: 136.675%;
+  }
+  .moment-glint--button {
+    left: 50%; width: 26%; height: 67%; color: #ffa044;
+    transition: opacity 160ms ease-out;
+  }
+  .moment-glint--top { top: 0; }
+  .moment-glint--bottom { top: 100%; }
+  .moment-button:focus-visible { outline: 2px solid #fff3cc; outline-offset: 5px; }
+  .moment-footer {
+    position: absolute; bottom: max(5px, calc(8 * var(--u))); inset-inline: 0;
+    padding-top: calc(17 * var(--u)); color: #f0d7b4;
+  }
+  .moment-footer::before {
+    content: ""; position: absolute; top: 0; left: 8%; right: 8%; height: 1px;
+    background: linear-gradient(90deg, transparent, #d7acc33a 18%, #e8c1ab57 50%, #d7acc33a 82%, transparent);
+  }
+  .moment-warning {
+    font: 300 min(3.22vw, calc(45.5 * var(--u))) / 1 "Moment Akrobat", "Arial Narrow", sans-serif;
+    white-space: nowrap;
+  }
+  .moment-legal {
+    display: flex; align-items: center; justify-content: center; gap: calc(14 * var(--u));
+    margin-top: calc(5 * var(--u)); padding-inline: 3%;
+    color: #d6c6bd; font-size: max(10px, calc(11 * var(--u))); line-height: calc(16 * var(--u));
+  }
+  .moment-legal::before, .moment-legal::after {
+    content: ""; flex: 1 1 0; max-width: calc(212 * var(--u)); height: 1px;
+    background: linear-gradient(to right, transparent, #dbc5a55e);
+  }
+  .moment-legal::after { transform: scaleX(-1); }
+}
+@media (width > 800px) and (hover: hover) and (pointer: fine) {
+  .moment-button::before { transition: filter 180ms ease-out; }
+  .moment-button:hover::before { filter: brightness(1.3); }
+}
+@media (width > 800px) and (prefers-reduced-motion: no-preference) {
+  .moment-stars, .moment-nebula { will-change: transform; }
+  .moment-brands, .moment-heading, .moment-clock-caption, .moment-clock, .moment-intro, .moment-button {
+    animation: moment-appear 760ms cubic-bezier(.22,1,.36,1) backwards;
+  }
+  .moment-heading { animation-delay: 110ms; }
+  .moment-clock, .moment-clock-caption { animation-delay: 200ms; }
+  .moment-intro { animation-delay: 300ms; }
+  .moment-button { animation-delay: 395ms; transition: scale 130ms ease-out; }
+  .moment-button:active { scale: .975; }
+  .moment-button:focus-visible { animation: none; }
+  @keyframes moment-appear {
+    from { opacity: 0; transform: translateY(9px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}
+.moment-tune {
+  --tune-top: max(47px, calc(67 * var(--u)));
+  position: absolute;
+  z-index: 4;
+  top: var(--tune-top);
+  right: 2.72576%;
+  display: grid;
+  justify-items: end;
+  gap: 8px;
+  max-width: min(295px, 28vw);
+  color: #f7f1fc;
+  text-align: left;
+}
+.moment-tune[hidden], .moment-tune-panel[hidden] { display: none; }
+.moment-tune button { font: inherit; color: inherit; cursor: pointer; }
+.moment-tune .moment-tune-toggle {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 31px; border: 1px solid #d6c6df4d; border-radius: 20px;
+  padding: 4px 11px; background: #19132bcc;
+  font-size: 11px; font-weight: 500;
+}
+.moment-tune-toggle svg { width: 15px; height: 15px; }
+.moment-tune-cross, .moment-tune-toggle[aria-expanded="true"] .moment-tune-sliders { display: none; }
+.moment-tune-toggle[aria-expanded="true"] .moment-tune-cross { display: initial; }
+.moment-tune-panel {
+  width: min(295px, 28vw);
+  max-height: calc(100svh - var(--tune-top) - 53px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  box-sizing: border-box;
+  padding: 17px 17px 12px;
+  background: #1b1529f7;
+  border: 1px solid #e8cfea42;
+  border-radius: 13px;
+  box-shadow: 0 8px 36px #08051061;
+  scrollbar-color: #8e7c99 #1b1529;
+  scrollbar-width: thin;
+}
+.moment-tune-panel h2 { margin: 0 0 12px; font-size: 16px; font-weight: 600; line-height: 1.2; }
+.moment-tune .moment-tune-copy {
+  display: inline-flex; align-items: center; gap: 7px; padding: 6px 10px;
+  background: #312339; color: #fff0db; border: 1px solid #d6bd966e; border-radius: 7px;
+  font-size: 12px; line-height: 1.3;
+}
+.moment-tune-copy svg { width: 13px; height: 13px; }
+.moment-tune-feedback { margin: 0; color: #e9ddf5; font-size: 11px; line-height: 1.4; }
+.moment-tune-feedback:not(:empty) { margin-top: 6px; }
+.moment-tune-json {
+  width: 100%; box-sizing: border-box; margin-top: 6px; padding: 6px; resize: vertical;
+  border: 1px solid #ad8ca6; border-radius: 5px; background: #16101f; color: #f4edf9;
+  font: 11px/1.4 monospace;
+}
+.moment-tune-controls { margin-top: 14px; }
+.moment-tune-group { border: 0; min-width: 0; padding: 0; margin: 0; }
+.moment-tune-group + .moment-tune-group { margin-top: 11px; }
+.moment-tune-group legend {
+  margin-bottom: 5px; padding: 0;
+  color: #e4cda2; font-size: 10px; font-weight: 600; line-height: 1.4;
+  letter-spacing: .06em; text-transform: uppercase;
+}
+.moment-tune-field { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 6px; }
+.moment-tune-field label { font-size: 12px; line-height: 16px; }
+.moment-tune-value { color: #dbd0e7; font-size: 11px; font-variant-numeric: tabular-nums; }
+.moment-tune-field input {
+  grid-column: 1 / -1;
+  width: 100%; height: 20px; margin: 0; padding: 0; border: 0;
+  appearance: none; background: transparent; cursor: pointer;
+  --track: linear-gradient(to right, #d4b8fa var(--tune-fill), #50445c var(--tune-fill));
+}
+.moment-tune-field input[data-param="balance"] { --track: linear-gradient(90deg, #8bbff2, #c0a9eb 50%, #ee9fd9); }
+.moment-tune-field input::-webkit-slider-runnable-track { height: 3px; border-radius: 2px; background: var(--track); }
+.moment-tune-field input::-moz-range-track { height: 3px; border-radius: 2px; background: var(--track); }
+.moment-tune-field input::-webkit-slider-thumb {
+  appearance: none; width: 11px; height: 11px; margin-top: -4px;
+  border: 1px solid #fff9; border-radius: 50%; background: #f4e9ff;
+}
+.moment-tune-field input::-moz-range-thumb { width: 10px; height: 10px; border: 1px solid #fff9; border-radius: 50%; background: #f4e9ff; }
+.moment-tune .moment-tune-reset {
+  margin-top: 10px; padding: 5px 0; border: 0; border-bottom: 1px solid #c9b9d382;
+  background: transparent; color: #ded0e8; font-size: 11px;
+}
+.moment-tune :is(button,input):focus-visible { outline: 2px solid #ffe39e; outline-offset: 3px; }
+@media (hover: hover) {
+  .moment-tune .moment-tune-toggle:hover { background: #31243c; border-color: #eadff0a3; }
+  .moment-tune .moment-tune-reset:hover { color: #fff; }
+}
+</style>
+</head>
+<body>
+<div class="moment" data-state="countdown">
+  <svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+    <defs>
+      <radialGradient id="moment-glint-halo">
+        <stop stop-color="white"/><stop offset=".10" stop-color="white" stop-opacity=".97"/>
+        <stop offset=".23" stop-color="white" stop-opacity=".46"/><stop offset=".42" stop-color="white" stop-opacity=".15"/>
+        <stop offset=".67" stop-color="white" stop-opacity=".04"/><stop offset="1" stop-color="white" stop-opacity="0"/>
+      </radialGradient>
+      <mask id="moment-glint-falloff" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
+        <circle cx="50" cy="50" r="48" fill="url(#moment-glint-halo)"/>
+      </mask>
+      <symbol id="moment-glint" viewBox="0 0 100 100" preserveAspectRatio="none">
+        <circle cx="50" cy="50" r="48" fill="currentColor" mask="url(#moment-glint-falloff)"/>
+        <path d="M50 23 Q51 47 53 48 Q67 50 99 50 Q67 50.8 53 52 Q51 54 50 77 Q49 54 47 52 Q32 50.6 1 50 Q32 49.5 47 48 Q49 46 50 23Z" fill="currentColor"/>
+        <path d="M50 21 Q51 47 54 49 L82 50 L54 51 Q51 53 50 79 Q49 53 46 51 L18 50 L46 49 Q49 47 50 21Z" fill="white" opacity=".8" transform="rotate(42 50 50) scale(.71) translate(20.42 20.42)"/>
+        <circle cx="50" cy="50" r="3.3" fill="white"/>
+      </symbol>
+    </defs>
+  </svg>
+  <div class="moment-scenery" aria-hidden="true">
+    <div class="moment-stars"></div>
+    <div class="moment-nebula"></div>
+    <div class="moment-comet-sky" aria-hidden="true">
+      <span class="moment-comet"><span class="moment-comet-wake"></span></span>
+    </div>
+    <div class="moment-ground"></div>
+    <canvas class="moment-facets" width="3" height="1" aria-hidden="true"></canvas>
+    <div class="moment-dusk"></div>
+  </div>
+  <div class="moment-center" aria-hidden="true">
+    <div class="moment-shadow"></div>
+    <div class="moment-orb">
+      <div class="moment-bowl">
+        <div class="moment-volume">
+          <canvas class="moment-vortex"></canvas>
+          <div class="moment-glass"></div>
+        </div>
+      </div>
+      <div class="moment-globe"></div>
+    </div>
+  </div>
+  <canvas class="moment-snow" aria-hidden="true"></canvas>
+  <header class="moment-brands">
+    <span class="moment-tnt" role="img" aria-label="ТНТ"></span>
+    <span class="moment-teva" role="img" aria-label="Teva"></span>
+  </header>
+  <main class="moment-center" aria-labelledby="moment-heading">
+    <h1 class="moment-heading" id="moment-heading">Останови момент<svg class="moment-glint moment-glint--title" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><use href="#moment-glint"/></svg></h1>
+    <p class="moment-clock-caption">до Нового года</p>
+    <div class="moment-clock" role="timer" aria-label="Время до Нового года" aria-live="off">
+      <span><b data-part="days">00</b><small>дней</small></span>
+      <span><b data-part="hours">00</b><small>часов</small></span>
+      <span><b data-part="minutes">00</b><small>минут</small></span>
+      <span><b data-part="seconds">00</b><small>секунд</small></span>
+    </div>
+    <div class="moment-proof" aria-hidden="true">
+      <div class="moment-addends"></div>
+      <div class="moment-subtotals"></div>
+      <b class="moment-total"></b>
+      <div class="moment-reduction"></div>
+    </div>
+    <div class="moment-result" aria-hidden="true" hidden>
+      <b class="moment-number"></b>
+      <span class="moment-number-label">Твоё число года</span>
+    </div>
+    <canvas class="moment-number-magic" width="1" height="1" aria-hidden="true"></canvas>
+    <section class="moment-reward" aria-label="Твоё число года и предсказание" inert>
+      <div class="moment-plaque"><b class="moment-badge-number"></b><p class="moment-wish"></p></div>
+      <h2 class="moment-pack-heading">Пусть Новый год<br>обойдется без боли.<br>Спазмалгон</h2>
+      <div class="moment-pack" role="img" aria-label="Спазмалгон, упаковка 20 таблеток"></div>
+      <button class="moment-again" type="button">Ещё раз</button>
+    </section>
+    <p class="moment-intro">Узнай своё число 2027 года!</p>
+    <button class="moment-button" type="button">
+      <svg class="moment-glint moment-glint--button moment-glint--top" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><use href="#moment-glint"/></svg>
+      <span>Стоп</span>
+      <svg class="moment-glint moment-glint--button moment-glint--bottom" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><use href="#moment-glint"/></svg>
+    </button>
+    <p class="sr-only moment-status" role="status"></p>
+  </main>
+  <aside class="moment-tune" aria-label="Настройки анимации шара" hidden>
+    <button class="moment-tune-toggle" type="button" aria-expanded="false" aria-controls="moment-tune-panel">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" aria-hidden="true">
+        <path class="moment-tune-sliders" d="M2 5h4m4 0h8M2 10h10m4 0h2M2 15h2m4 0h10M8 3v4m6 1v4m-8 1v4"/>
+        <path class="moment-tune-cross" d="m5 5 10 10M15 5 5 15"/>
+      </svg>
+      <span>Настройки</span>
+    </button>
+    <section class="moment-tune-panel" id="moment-tune-panel" aria-labelledby="moment-tune-title" hidden>
+      <h2 id="moment-tune-title">Вихрь в шаре</h2>
+      <button class="moment-tune-copy" type="button">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10 3V2.5H3a.5.5 0 0 0-.5.5v7h1"/></svg>
+        Скопировать настройки
+      </button>
+      <p class="moment-tune-feedback" role="status"></p>
+      <textarea class="moment-tune-json" aria-label="Настройки для копирования" rows="4" readonly hidden></textarea>
+      <div class="moment-tune-controls"></div>
+      <button class="moment-tune-reset" type="button">Сбросить настройки</button>
+    </section>
+  </aside>
+  <footer class="moment-footer">
+    <p class="moment-warning">ИМЕЮТСЯ ПРОТИВОПОКАЗАНИЯ. НЕОБХОДИМА КОНСУЛЬТАЦИЯ СПЕЦИАЛИСТА.</p>
+    <p class="moment-legal">ООО «ТЕВА» · ИНН 7707282440 · 125047, г. Москва, вн.тер.г. Муниципальный Округ Тверской, пл Тверская Застава, д. 4</p>
+  </footer>
+</div>
+<template id="mobile-landing">
+<div class="scene" data-state="idle" data-round="first">
+  <header class="header">
+    <svg class="brand" role="img" aria-label="Спазмалгон" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420.9 112.9" width="420.9" height="112.9"><path fill="#fff" d="M55,78.3c-2,1-6.3,2-11.8,2-14.6,0-23.4-9.1-23.4-23.1s10.5-24.2,24.5-24.2,9.5,1.2,11.2,2l-1.8,6.7c-2.2-1-5.2-1.8-9-1.8-9.3,0-16,5.8-16,16.9s5.9,16.5,16,16.5,6.9-.7,9.1-1.7l1.4,6.6Z" /><path fill="#fff" d="M91.6,46.6v33.1h-8.4v-26.7h-12.4v26.7h-8.4v-33.1h29.2Z" /><path fill="#fff" d="M119.8,79.7l-.5-3.7h-.2c-2,2.6-5.5,4.4-9.8,4.4-6.7,0-10.4-4.8-10.4-9.9,0-8.4,7.4-12.6,19.7-12.5v-.5c0-2.2-.9-5.8-6.7-5.8s-6.7,1-8.9,2.4l-1.6-5.4c2.4-1.5,6.7-2.9,12-2.9,10.6,0,13.7,6.7,13.7,13.9v12c0,3,.1,5.9.5,8h-7.5ZM118.8,63.5c-5.9-.1-11.6,1.2-11.6,6.2s2.1,4.8,4.8,4.8,5.8-2.2,6.5-4.6c.2-.6.3-1.3.3-1.8v-4.6Z" /><path fill="#fff" d="M139.5,60h4c4.6,0,7.2-1.8,7.2-4.2s-2.2-4-6-4-5.8,1-8.2,2.4l-1.8-5c3.6-2.2,8.1-3.3,12.4-3.3s12.4,2.2,12.4,8.8-3.8,6.7-7.3,7.5h0c4.4.6,8.8,3.3,8.8,8.2,0,7.7-8.6,10.1-15.4,10.1s-8.7-1.1-12-3l1.9-5.3c2.3,1.2,5.8,2.2,9.2,2.2s7.1-1.9,7.1-4.5-3.6-4.6-8.3-4.6h-4.1v-5.3Z" /><path fill="#fff" d="M169.3,46.6h10.5l4.7,14.4c.7,2.2,1.8,5.8,2.6,8.6h.1c.7-2.4,2.1-6.7,3.2-10.1l4.4-13h10.5l2.1,33.1h-7.8l-.6-14.4c-.1-3.1-.4-7.7-.5-11.7h-.2c-1.1,3.8-1.6,5.6-3.4,10.8l-5.3,14.9h-6.1l-4.8-14.6c-1-3.1-2.2-7.9-3-11h-.3c0,4.1-.2,8.6-.4,11.8l-.7,14.2h-7.5l2.4-33.1Z" /><path fill="#fff" d="M234.3,79.7l-.5-3.7h-.2c-2,2.6-5.5,4.4-9.8,4.4-6.7,0-10.4-4.8-10.4-9.9,0-8.4,7.4-12.6,19.7-12.5v-.5c0-2.2-.9-5.8-6.7-5.8s-6.7,1-8.9,2.4l-1.6-5.4c2.4-1.5,6.7-2.9,12-2.9,10.6,0,13.7,6.7,13.7,13.9v12c0,3,.1,5.9.5,8h-7.5ZM233.2,63.5c-5.9-.1-11.6,1.2-11.6,6.2s2.1,4.8,4.8,4.8,5.8-2.2,6.5-4.6c.2-.6.3-1.3.3-1.8v-4.6Z" /><path fill="#fff" d="M278.4,46.6v33.1h-8.4v-26.7h-9v7.2c0,8.6-1,14.5-4.9,17.4-1.9,1.8-4.4,2.7-8.3,2.7l-.9-6.5c1.4-.3,2.7-.8,3.5-1.6,2.4-2,2.7-5.8,2.7-12.2v-13.4h25.2Z" /><path fill="#fff" d="M309.7,46.6v6.6h-13.5v26.5h-8.4v-33.1h21.9Z" /><path fill="#fff" d="M346.2,62.8c0,12.2-8.6,17.6-17,17.6s-16.6-6.5-16.6-17.1,7.1-17.5,17.1-17.5,16.5,6.9,16.5,17ZM321.3,63.2c0,6.4,3.1,11.2,8.2,11.2s8.1-4.7,8.1-11.4-2.3-11.1-8-11.1-8.3,5.7-8.3,11.2Z" /><path fill="#fff" d="M362.1,46.6v12.6h12.8v-12.6h8.4v33.1h-8.4v-13.9h-12.8v13.9h-8.4v-33.1h8.4Z" /><path fill="#fff" d="M400.9,38.5c0,4.6-3.6,8.2-8.3,8.2s-8.4-3.6-8.4-8.2,3.7-8.1,8.4-8.1,8.3,3.6,8.3,8.1ZM386.3,38.5c0,3.6,2.7,6.5,6.3,6.5s6.2-2.9,6.2-6.4-2.6-6.5-6.2-6.5-6.3,2.9-6.3,6.5ZM391.3,42.7h-1.9v-8.1c.7-.1,1.8-.2,3.1-.2s2.2.2,2.8.6c.4.3.8,1,.8,1.8s-.7,1.6-1.7,1.9h0c.8.4,1.2,1,1.5,2.1.2,1.2.4,1.7.6,2h-2c-.2-.3-.4-1-.6-2-.1-.9-.6-1.3-1.7-1.3h-.9v3.3ZM391.3,38.1h.9c1,0,1.9-.3,1.9-1.2s-.5-1.2-1.7-1.2-.8,0-1,0v2.3Z" /></svg>
+    <span class="partnership" aria-hidden="true">×</span>
+    <img class="tnt" alt="ТНТ" width="160" height="86" src="data:image/webp;base64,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">
+  </header>
+  <main class="main">
+    <div class="hero">
+      <div class="copy">
+        <h1 id="heading">До Нового года</h1>
+        <canvas class="heading-assembly" aria-hidden="true" hidden></canvas>
+      </div>
+      <div class="stage-slot">
+        <canvas class="ambient" aria-hidden="true"></canvas>
+        <div class="stage" aria-label="Магический шар">
+          <div class="shadow shadow--reflection" aria-hidden="true"></div>
+          <div class="shadow shadow--cast" aria-hidden="true"></div>
+          <div class="shadow shadow--contact" aria-hidden="true"></div>
+          <img class="orb-art" src="orb.webp" alt="" width="1080" height="1080">
+          <canvas class="fog" aria-hidden="true"></canvas>
+          <img class="glass" src="glass.webp" alt="" width="1080" height="1080">
+          <div class="counter" role="timer" aria-live="off">
+            <span><b>00</b><small>дней</small></span>
+            <span><b>00</b><small>часов</small></span>
+            <span><b>00</b><small>минут</small></span>
+            <span><b>00</b><small>секунд</small></span>
+          </div>
+          <div class="calculation" aria-hidden="true">
+            <span>Складываем цифры</span>
+            <span class="equation sum-digits"></span>
+            <span class="equation sum-reduction"></span>
+          </div>
+          <div class="digit" hidden><b>9</b><span>ВАШЕ ЧИСЛО</span></div>
+        </div>
+      </div>
+      <p id="intro" class="intro">Остановите отсчёт и узнайте своё новогоднее пожелание.</p>
+    </div>
+    <div class="response">
+      <div class="actions">
+        <button class="cta cta--start" type="button">Узнать</button>
+      </div>
+      <div class="predictions">
+        <div class="wish" hidden>
+          <p id="wish"></p>
+          <canvas class="wish-assembly" aria-hidden="true" hidden></canvas>
+        </div>
+        <button class="cta cta--again" type="button" hidden>Узнать ещё</button>
+      </div>
+    </div>
+  </main>
+  <footer class="footer">
+    <p class="disclaimer">Имеются противопоказания. Необходима консультация специалиста.</p>
+    <p class="legal">ООО «ТЕВА» · ИНН 7707282440 · 125047, г. Москва, вн.тер.г. Муниципальный Округ Тверской, пл Тверская Застава, д. 4</p>
+  </footer>
+  <p class="sr-only" role="status" id="status"></p>
+</div>
+</template>
+<script>
+(function () {
+  const mobile = matchMedia('(max-width: 800px)');
+  const template = document.getElementById('mobile-landing');
+  function mountMobile() {
+    if (!mobile.matches) return;
+    template.replaceWith(template.content);
+    const script = document.createElement('script');
+    script.src = 'orb.js';
+    script.addEventListener('load', () => {
+      // On the shared landing page only falling snow follows a pointer on narrow screens.
+      document.querySelector('.scene').removeEventListener('pointermove', window.trackHover);
+    }, { once: true });
+    document.body.append(script);
+    document.dispatchEvent(new Event('moment-mobile-mounted'));
+    mobile.removeEventListener('change', mountMobile);
+  }
+  mobile.addEventListener('change', mountMobile);
+  mountMobile();
+})();
+</script>
+<script>
+(function () {
+  'use strict';
+
+  const scene = document.querySelector('.moment');
+  if (!scene) return;
+
+  const desktop = matchMedia('(width > 800px)');
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
+  let desktopAssets;
+  function loadDesktopAssets() {
+    if (desktopAssets) return desktopAssets;
+    const styles = ['moment-art.css', 'moment-reveal.css'].map(href =>
+      Object.assign(document.createElement('link'), {rel:'stylesheet', media:desktop.media, href}));
+    const controls = Object.assign(document.createElement('script'), {src:'moment-vortex.js?preset=1344'});
+    const assets = [...styles, controls];
+    desktopAssets = Promise.all(assets.map(asset => new Promise((resolve, reject) => {
+      asset.onload = resolve;
+      asset.onerror = () => reject(new Error('Ошибка загрузки ' + (asset.href || asset.src)));
+      document.head.append(asset);
+    }))).catch(error => {
+      assets.forEach(asset => asset.remove());
+      desktopAssets = null;
+      throw error;
+    });
+    return desktopAssets;
+  }
+  const clock = scene.querySelector('.moment-clock');
+  const digits = [...clock.querySelectorAll('b[data-part], [data-part] b')];
+  const status = scene.querySelector('.moment-status');
+  const button = scene.querySelector('.moment-button');
+  const newYear = Date.parse('2027-01-01T00:00:00+03:00');
+  let reveal, loadingReveal, revealRun = 0;
+  let timer = 0;
+
+  function updateClock() {
+    clearTimeout(timer);
+    if (!desktop.matches || document.hidden || button.disabled || scene.dataset.state !== 'countdown') return;
+    const left = Math.max(0, newYear - Date.now());
+    const seconds = Math.ceil(left / 1000);
+    const values = [Math.floor(seconds / 86400), Math.floor(seconds / 3600) % 24,
+      Math.floor(seconds / 60) % 60, seconds % 60];
+    digits.forEach((digit, index) => {
+      const value = String(values[index]).padStart(2, '0');
+      if (digit.textContent !== value) digit.textContent = value;
+    });
+    if (left > 0) timer = setTimeout(updateClock, (left % 1000 || 1000) + 1);
+  }
+
+  function prepareReveal() {
+    if (!loadingReveal) {
+      loadingReveal = Promise.all([loadDesktopAssets(), import('./moment-reveal.js')]).then(([, module]) => {
+        reveal = module.createMomentReveal(scene, resetCountdown);
+        return reveal;
+      }).catch(error => {
+        loadingReveal = null;
+        throw error;
+      });
+    }
+    return loadingReveal;
+  }
+
+  function resetCountdown(focus = false) {
+    revealRun++;
+    reveal?.clear();
+    scene.dataset.state = 'countdown';
+    clock.removeAttribute('aria-hidden');
+    button.disabled = false;
+    status.textContent = focus ? 'Обратный отсчёт продолжен.' : '';
+    updateClock();
+    if (desktop.matches) {
+      prepareVortex().catch(console.error);
+      if (vortexSizeChanged) resizeRestingVortex();
+    }
+    if (focus) button.focus({preventScroll:true});
+  }
+
+  button.addEventListener('click', async () => {
+    if (!desktop.matches || button.disabled || scene.dataset.state !== 'countdown') return;
+    // Freeze the face itself, including leading zeroes, before awaiting any assets.
+    const snapshot = digits.map(digit => digit.textContent);
+    const keyboard = button.matches(':focus-visible');
+    const run = ++revealRun;
+    clearTimeout(timer);
+    button.disabled = true;
+    try {
+      const [sequence] = await Promise.all([prepareReveal(), prepareVortex().catch(console.error)]);
+      if (run !== revealRun || !desktop.matches) return;
+      const oldPositions = digits.map(digit => digit.getBoundingClientRect());
+      scene.dataset.state = 'zoom';
+      clock.setAttribute('aria-hidden', 'true');
+      if (!reducedMotion.matches) {
+        const newPositions = digits.map(digit => digit.getBoundingClientRect());
+        digits.forEach((digit, i) => {
+          const from = oldPositions[i], to = newPositions[i];
+          const x = from.left + from.width / 2 - to.left - to.width / 2;
+          const y = from.top + from.height / 2 - to.top - to.height / 2;
+          digit.animate([
+            {transform:'translate(' + x + 'px,' + y + 'px) scale(' + from.width / to.width + ',' + from.height / to.height + ')'},
+            {transform:'none'}
+          ], {duration:1040, easing:'cubic-bezier(.36,.05,.18,1)'});
+        });
+      }
+      sequence.start(snapshot, keyboard);
+    } catch (error) {
+      if (run !== revealRun) return;
+      resetCountdown();
+      status.textContent = 'Не удалось загрузить анимацию. Можно нажать «Стоп» ещё раз.';
+      console.error(error);
+    }
+  });
+
+  function syncRevealViewport() {
+    if (desktop.matches) prepareReveal().catch(() => {});
+    else if (button.disabled || scene.dataset.state !== 'countdown') resetCountdown();
+  }
+  desktop.addEventListener('change', syncRevealViewport);
+  syncRevealViewport();
+
+  const stars = scene.querySelector('.moment-stars');
+  const nebula = scene.querySelector('.moment-nebula');
+  const cometSky = scene.querySelector('.moment-comet-sky');
+  const comet = cometSky.querySelector('.moment-comet');
+  const wake = comet.querySelector('.moment-comet-wake');
+  const cometColors = ['#9dcfff', '#c4b8ff', '#d2e7ff'];
+  let nextComet = .85, leftSky = true;
+  const canvas = scene.querySelector('.moment-snow');
+  const ctx = canvas.getContext('2d');
+  const ground = scene.querySelector('.moment-ground');
+  const facets = scene.querySelector('.moment-facets');
+  const facetBrush = facets.getContext('2d');
+  const facetGrains = [];
+  let facetAtlas, facetSheen, facetLoading = false, facetFrame = -Infinity;
+
+  function makeFacetSheen(terrain) {
+    // Keep the glint map in the texture's coordinate system, including the transparent skyline.
+    const band = document.createElement('canvas'), mask = document.createElement('canvas');
+    const w = band.width = mask.width = Math.round(terrain.width / 2.5);
+    const h = band.height = mask.height = Math.round(terrain.height / 2.5);
+    const matte = mask.getContext('2d', { willReadFrequently: true });
+    const brush = band.getContext('2d');
+    matte.drawImage(terrain, 0, 0, w, h);
+    const texture = matte.getImageData(0, 0, w, h);
+    const rgba = texture.data, light = new Uint8Array(w * h);
+    for (let i = 0; i < light.length; i++) {
+      light[i] = .23 * rgba[i * 4] + .58 * rgba[i * 4 + 1] + .19 * rgba[i * 4 + 2];
+    }
+    let first = h, last = 0;
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const i = y * w + x, p = i * 4;
+        const opacity = rgba[p + 3] / 255, value = light[i];
+        const across = (light[y * w + Math.max(0, x - 3)] + light[y * w + Math.min(w - 1, x + 3)]
+          + light[Math.max(0, y - 2) * w + x] + light[Math.min(h - 1, y + 2) * w + x]) / 4;
+        const grain = Math.max(0, (value - across) / 57);
+        const slope = Math.max(0, Math.min(1, (value - 18) / 137));
+        const alpha = opacity > .74 ? opacity * opacity * Math.min(.98, .44 * slope + .80 * grain) : 0;
+        rgba[p + 3] = 255 * alpha;
+        if (alpha > .01) { first = Math.min(first, y); last = Math.max(last, y); }
+      }
+    }
+    matte.putImageData(texture, 0, 0);
+
+    // Sweep coloured light through individual grains. Bending the bands along each scanline
+    // lets the colour travel across the relief while the snow stays fixed to the foreground.
+    const strip = document.createElement('canvas');
+    const period = Math.round(w * .59);
+    strip.width = w + period;
+    strip.height = 1;
+    const paint = strip.getContext('2d');
+    for (let x = 0; x < strip.width; x += period) {
+      const gradient = paint.createLinearGradient(x, 0, x + period, 0);
+      gradient.addColorStop(0, '#98caff00');
+      gradient.addColorStop(.13, '#83cbff36');
+      gradient.addColorStop(.23, '#86d9fff0');
+      gradient.addColorStop(.28, '#ddf7ffeb');
+      gradient.addColorStop(.40, '#b8c2ff28');
+      gradient.addColorStop(.52, '#d5a5ff00');
+      gradient.addColorStop(.67, '#b88bff64');
+      gradient.addColorStop(.75, '#ec9cffdf');
+      gradient.addColorStop(.80, '#ffe2fff2');
+      gradient.addColorStop(.93, '#cea2ff12');
+      gradient.addColorStop(1, '#98caff00');
+      paint.fillStyle = gradient; paint.fillRect(x, 0, period, 1);
+    }
+    return time => {
+      if (first > last) return;
+      brush.globalCompositeOperation = 'source-over';
+      brush.clearRect(0, first, w, last - first + 1);
+      for (let y = first; y <= last; y += 2) {
+        const v = y / h;
+        const bend = .29 * Math.sin(v * 7.3 + .32 * time) + .10 * Math.sin(v * 13.5 - .27 * time);
+        const phase = 2.8 + .085 * time + .66 * v + bend;
+        const start = (phase - Math.floor(phase)) * period;
+        brush.drawImage(strip, start, 0, w, 1, 0, y, w, Math.min(2, last - y + 1));
+      }
+      brush.globalCompositeOperation = 'destination-in';
+      brush.drawImage(mask, 0, 0);
+      facetBrush.globalAlpha = 1;
+      facetBrush.drawImage(band, 0, 0, facets.width, facets.height);
+    };
+  }
+
+  function makeFacetAtlas() {
+    const tile = 32;
+    const colors = ['#a0dcff', '#c4eaff', '#edefff', '#dacbff', '#f4c7fc'];
+    const atlas = document.createElement('canvas');
+    atlas.width = colors.length * tile;
+    atlas.height = 3 * tile;
+    const ink = atlas.getContext('2d');
+    colors.forEach((color, column) => {
+      for (let shape = 0; shape < 3; shape++) {
+        ink.save();
+        ink.translate((column + .5) * tile, (shape + .5) * tile);
+        const glow = ink.createRadialGradient(0, 0, 0, 0, 0, 15);
+        glow.addColorStop(0, '#fff');
+        glow.addColorStop(.21, color);
+        glow.addColorStop(.43, color + 'c0');
+        glow.addColorStop(.72, color + '30');
+        glow.addColorStop(1, color + '00');
+        ink.fillStyle = glow;
+        if (shape === 1) { ink.rotate(-.53); ink.scale(1, .62); }
+        ink.fillRect(-15, -15, 30, 30);
+        if (shape === 2) {
+          ink.fillStyle = color;
+          ink.beginPath(); ink.moveTo(0, -16); ink.lineTo(1.7, -1.7);
+          ink.lineTo(16, 0); ink.lineTo(1.7, 1.7); ink.lineTo(0, 16);
+          ink.lineTo(-1.7, 1.7); ink.lineTo(-16, 0); ink.lineTo(-1.7, -1.7);
+          ink.closePath(); ink.fill();
+        }
+        ink.restore();
+      }
+    });
+    return atlas;
+  }
+
+  function prepareFacetLights() {
+    if (!facetBrush || facetLoading || facetAtlas || !desktop.matches || reducedMotion.matches || document.hidden) return;
+    const background = getComputedStyle(ground).backgroundImage;
+    if (!background.startsWith('url(')) return;
+    facetLoading = true;
+    const terrain = new Image();
+    terrain.onload = () => {
+      facetLoading = false;
+      if (!desktop.matches || reducedMotion.matches || document.hidden) return;
+      const sample = document.createElement('canvas');
+      const w = sample.width = facets.width = Math.round(terrain.naturalWidth / 2);
+      const h = sample.height = facets.height = Math.round(terrain.naturalHeight / 2);
+      const surface = sample.getContext('2d', { willReadFrequently: true });
+      surface.drawImage(terrain, 0, 0, w, h);
+      const pixels = surface.getImageData(0, 0, w, h).data;
+      let seed = 0x7e35c4;
+      const random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
+
+      // Sample the painted slopes themselves. Keep some dark blue snow between the bright ridges.
+      for (let attempt = 0; attempt < 60000 && facetGrains.length < 1400; attempt++) {
+        const u = random(), v = random();
+        const x = Math.floor(u * w), y = Math.floor(v * h);
+        const p = 4 * (y * w + x);
+        if (pixels[p + 3] < 188) continue;
+        const light = (.23 * pixels[p] + .58 * pixels[p + 1] + .19 * pixels[p + 2]) / 255;
+        if (random() > .045 + .90 * light || light < .09) continue;
+        const form = random(), shape = form < .035 ? 2 : form < .38 ? 1 : 0;
+        const size = (shape === 2 ? 9 + random() * 7 : 2.8 + 6.7 * random() ** 2) * w / terrain.naturalWidth;
+        facetGrains.push({
+          x, y, size, shape, strength: .70 + .30 * random(),
+          wave: 2.8 + u * 17 + v * 13 + 1.7 * Math.sin(8 * u + 2.3 * v),
+          swell: u * -11 + v * 19 + 1.3 * Math.sin(5 * u - 3 * v),
+          phase: random() * 2 * Math.PI, rate: 1.6 + 2.6 * random(),
+          tint: 1.7 * u - 2.1 * v + 1.1 * random()
+        });
+      }
+      facetSheen = makeFacetSheen(terrain);
+      facetAtlas = makeFacetAtlas();
+      paintFacetLights(elapsed);
+    };
+    terrain.onerror = () => { facetLoading = false; };
+    terrain.src = background.slice(4, -1).replace(/^["']|["']$/g, '');
+  }
+
+  function paintFacetLights(time) {
+    const tick = Math.floor(time * 16);
+    if (!facetAtlas || tick === facetFrame) return;
+    facetFrame = tick;
+    facetBrush.clearRect(0, 0, facets.width, facets.height);
+    facetSheen(time);
+    for (const grain of facetGrains) {
+      const wave = .5 + .5 * Math.sin(grain.wave - time * 1.22);
+      const swell = .5 + .5 * Math.sin(grain.swell - time * .77);
+      const flicker = .5 + .5 * Math.sin(grain.phase + time * grain.rate);
+      const energy = Math.min(1, .73 * wave ** 3 + .46 * swell ** 3);
+      const opacity = Math.min(1, grain.strength * (.075 + energy * (.76 + .41 * flicker)));
+      if (opacity < .12) continue;
+      const tone = Math.round(2 + 2 * Math.sin(grain.tint + .65 * grain.wave + time * .61));
+      const width = grain.size * (.75 + energy * .65);
+      facetBrush.globalAlpha = opacity;
+      facetBrush.drawImage(facetAtlas, tone * 32, grain.shape * 32, 32, 32,
+        grain.x - width / 2, grain.y - width / 2, width, width);
+    }
+  }
+  const palette = ['#d7eaff', '#c4ceff', '#ede7ff', '#e4c9f8'];
+  const sprites = [];
+  const tau = Math.PI * 2;
+  const pointer = { x: 0, y: 0, targetX: 0, targetY: 0 };
+  const snowWind = { x: 0, y: 0, vx: 0, vy: 0, active: false, lastSample: 0 };
+  let flakes = [];
+  let touchId = null, snowTime = 0;
+  let width = 0, height = 0, scale = 1, pixelRatio = 1;
+  let frame = 0, previousTime = 0, elapsed = 0;
+
+  // Bitmap silhouettes are reused at every depth; all orientation is applied at draw time.
+  function makeSprite(color, form) {
+    const sprite = document.createElement('canvas');
+    sprite.width = sprite.height = 112;
+    const brush = sprite.getContext('2d');
+    brush.translate(56, 56);
+    if (form === 0) {
+      const light = brush.createRadialGradient(0, 0, 0, 0, 0, 48);
+      light.addColorStop(0, '#fff');
+      light.addColorStop(.24, color);
+      light.addColorStop(1, color + '00');
+      brush.fillStyle = light;
+      brush.fillRect(-50, -50, 100, 100);
+      return sprite;
+    }
+
+    const radius = 49;
+    const ice = brush.createLinearGradient(-34, -42, 33, 44);
+    ice.addColorStop(0, '#ffffff');
+    ice.addColorStop(.40, color);
+    ice.addColorStop(.60, '#f4f3ff');
+    ice.addColorStop(1, color + 'd4');
+    brush.strokeStyle = ice;
+    brush.lineJoin = 'round';
+    brush.lineCap = 'round';
+    const joints = form === 1 ? [15, 25, 34, 41] : form === 2 ? [17, 30, 40] : [21, 33];
+    for (let arm = 0; arm < 6; arm++) {
+      brush.lineWidth = form === 3 ? 4 : 3.3;
+      brush.beginPath();
+      brush.moveTo(0, -4);
+      brush.lineTo(0, -radius);
+      brush.stroke();
+      brush.lineWidth = 2.8;
+      brush.beginPath();
+      for (const joint of joints) {
+        const length = (radius - joint) * (form === 3 ? .49 : .38);
+        for (const side of [-1, 1]) {
+          brush.moveTo(0, -joint);
+          brush.lineTo(side * length, -joint - length * .92);
+          if (form === 1 && joint < 33) {
+            brush.moveTo(side * length * .57, -joint - length * .52);
+            brush.lineTo(side * length * .62, -joint - length * 1.02);
+          }
+        }
+      }
+      if (form === 3) {
+        brush.moveTo(0, -6);
+        brush.lineTo(7, -17);
+        brush.lineTo(0, -27);
+        brush.lineTo(-7, -17);
+        brush.closePath();
+      }
+      brush.stroke();
+      brush.rotate(tau / 6);
+    }
+    brush.lineWidth = 2;
+    brush.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const angle = i * tau / 6 - Math.PI / 2;
+      const x = Math.cos(angle) * 9, y = Math.sin(angle) * 9;
+      if (i === 0) brush.moveTo(x, y); else brush.lineTo(x, y);
+    }
+    brush.closePath();
+    brush.stroke();
+    return sprite;
+  }
+
+  function makeFlake(index, count) {
+    // Stratified depth keeps only a handful of large, slow-tumbling crystals in view.
+    const depth = (index + Math.random()) / count;
+    const form = depth < .44 ? 0 : 1 + Math.floor(Math.random() * 3);
+    const diameter = 2 + 5.5 * depth + 44 * depth ** 4.4;
+    return {
+      x: Math.random() * width, y: Math.random() * height, depth,
+      size: diameter * (diameter >= 18 ? .4 : 1) * scale,
+      speed: (17 + 42 * depth) * scale, alpha: .36 + .56 * depth,
+      phase: Math.random() * tau, rate: .35 + Math.random() * .63,
+      angle: Math.random() * tau, spin: (Math.random() - .5) * 1.05,
+      tilt: Math.random() * tau, tumble: (.38 + Math.random() * .71) * (index % 2 ? 1 : -1),
+      axis: (.3 + Math.random() * .9) * (index % 2 ? 1 : -1),
+      breadth: .12 + Math.random() * .25,
+      gustX: 0, gustY: 0, lift: 0,
+      sprite: sprites[Math.floor(Math.random() * palette.length)][form], form
+    };
+  }
+
+  function trackSnowPointer(event, rect) {
+    const x = event.clientX - rect.left, y = event.clientY - rect.top;
+    const now = event.timeStamp;
+    if (snowWind.active && now - snowWind.lastSample < 160) {
+      const dt = Math.max(.008, (now - snowWind.lastSample) / 1000);
+      const blend = 1 - Math.exp(-17 * dt);
+      const limit = 900 * scale;
+      const vx = Math.max(-limit, Math.min(limit, (x - snowWind.x) / dt));
+      const vy = Math.max(-limit, Math.min(limit, (y - snowWind.y) / dt));
+      snowWind.vx += (vx - snowWind.vx) * blend;
+      snowWind.vy += (vy - snowWind.vy) * blend;
+    } else {
+      snowWind.vx = snowWind.vy = 0;
+    }
+    snowWind.x = x; snowWind.y = y;
+    snowWind.lastSample = now; snowWind.active = true;
+  }
+
+  function releaseSnowPointer() {
+    snowWind.active = false;
+    snowWind.vx = snowWind.vy = 0;
+  }
+
+  function sizeCanvas() {
+    if (reducedMotion.matches || !ctx) return;
+    const nextWidth = canvas.clientWidth, nextHeight = canvas.clientHeight;
+    const nextRatio = Math.min(window.devicePixelRatio || 1, desktop.matches ? 1 : 1.5);
+    if (!nextWidth || !nextHeight || (width === nextWidth && height === nextHeight && pixelRatio === nextRatio)) return;
+    width = nextWidth;
+    height = nextHeight;
+    pixelRatio = nextRatio;
+    scale = Math.min(1.5, Math.max(0.7, width / 1440));
+    canvas.width = Math.round(width * pixelRatio);
+    canvas.height = Math.round(height * pixelRatio);
+    ctx.imageSmoothingQuality = 'high';
+    if (!sprites.length) {
+      for (const color of palette) sprites.push([0, 1, 2, 3].map(form => makeSprite(color, form)));
+    }
+    const count = Math.min(118, Math.max(37, Math.round(width * height / 17500)));
+    flakes = Array.from({ length: count }, (_, index) => makeFlake(index, count));
+  }
+
+  function drawSnow(dt) {
+    if (!ctx || !width || !height) return;
+    ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+    ctx.clearRect(0, 0, width, height);
+    const radius = 162 * scale;
+    const follow = 1 - Math.exp(-4.2 * dt);
+    snowWind.vx *= Math.exp(-4.5 * dt);
+    snowWind.vy *= Math.exp(-4.5 * dt);
+    for (const flake of flakes) {
+      const dx = (flake.x - snowWind.x) / radius, dy = (flake.y - snowWind.y) / radius;
+      const proximity = snowWind.active ? Math.max(0, 1 - dx * dx - dy * dy) : 0;
+      const influence = proximity * proximity * (.62 + .38 * flake.depth);
+      // A moving pointer carries nearby flakes. A resting pointer leaves a gentle local updraft.
+      const windX = (snowWind.vx * .56 - dy * 190 * scale) * influence;
+      const windY = (snowWind.vy * .50 + (dx * 165 - 58) * scale) * influence;
+      flake.gustX += (windX - flake.gustX) * follow;
+      flake.gustY += (windY - flake.gustY) * follow;
+      flake.lift += (influence - flake.lift) * follow;
+      flake.y += (flake.speed + flake.gustY) * dt;
+      flake.x += ((4 + 8 * Math.sin(snowTime * flake.rate + flake.phase)) * scale + flake.gustX) * dt;
+      flake.angle += (flake.spin + flake.lift * 1.15) * dt;
+      flake.tilt += flake.tumble * (1 + flake.lift * .8) * dt;
+      if (flake.y > height + flake.size) {
+        flake.y = -flake.size;
+        flake.x = Math.random() * width;
+      } else if (flake.y < -radius) {
+        flake.y = -flake.size;
+        flake.gustY = 0;
+      }
+      if (flake.x > width + flake.size) flake.x = -flake.size;
+      if (flake.x < -flake.size) flake.x = width + flake.size;
+      const inGlobe = Math.hypot((flake.x / width - .5) / .20, (flake.y / height - .42) / .23);
+      let light = flake.alpha * (.20 + .80 * Math.min(1, inGlobe));
+      ctx.save();
+      ctx.translate(flake.x, flake.y);
+      if (flake.form) {
+        // Project a tumbling face onto an oblique axis. Edge-on crystals retain a slim glint.
+        const face = Math.cos(flake.tilt);
+        const projected = Math.sqrt(face * face + flake.breadth ** 2 * (1 - face * face));
+        ctx.rotate(flake.axis + .16 * Math.sin(snowTime * .34 + flake.phase));
+        ctx.scale(1, projected);
+        ctx.rotate(flake.angle);
+        light *= .70 + .30 * Math.abs(face);
+      }
+      ctx.globalAlpha = light;
+      const size = flake.size;
+      ctx.drawImage(flake.sprite, -size / 2, -size / 2, size, size);
+      ctx.restore();
+    }
+  }
+
+  const orb = scene.querySelector('.moment-orb');
+  const vortexCanvas = orb.querySelector('.moment-vortex');
+  let vortex, tuner, vortexTime = 0, lastVortexPaint = -Infinity;
+  let preparingVortex, vortexSizeChanged = false;
+
+  function paintVortex(force = false) {
+    if (!vortex || !desktop.matches || document.hidden || scene.dataset.state === 'reward') return;
+    if (!force && vortexTime - lastVortexPaint < 1 / 30 - .001) return;
+    vortex.draw(vortexTime, tuner.settings);
+    lastVortexPaint = vortexTime;
+  }
+
+  function resizeRestingVortex() {
+    if (!vortex || !desktop.matches || document.hidden || scene.dataset.state !== 'countdown') return;
+    vortexSizeChanged = false;
+    vortex.resize();
+    paintVortex(true);
+  }
+
+  async function prepareVortex() {
+    if (vortex || !desktop.matches || document.hidden || scene.dataset.state !== 'countdown') return;
+    if (!preparingVortex) {
+      preparingVortex = Promise.all([loadDesktopAssets(), import('./moment-vortex-v3.js?dust=8400')])
+        .then(([, engine]) => {
+          if (!desktop.matches || document.hidden || scene.dataset.state !== 'countdown') return;
+          vortex = engine.createMomentVortexV3(vortexCanvas);
+          if (!vortex) return;
+          tuner = createMomentTuner(scene, () => {
+            lastVortexPaint = -Infinity;
+            if (reducedMotion.matches) paintVortex(true);
+          }, engine.particleCapacity);
+          if (!scene.querySelector('.moment-tune').hidden) enableSettingsCopy(tuner.settings);
+          paintVortex(true);
+          orb.classList.add('is-live');
+          // Camera scale never changes the resolution of the live simulation.
+          new ResizeObserver(() => {
+            vortexSizeChanged = true;
+            resizeRestingVortex();
+          }).observe(vortexCanvas);
+        }).finally(() => { preparingVortex = null; });
+    }
+    return preparingVortex;
+  }
+
+  function enableSettingsCopy(settings) {
+    const panel = scene.querySelector('.moment-tune-panel');
+    const feedback = panel.querySelector('.moment-tune-feedback');
+    const field = panel.querySelector('.moment-tune-json');
+    let revision = 0;
+    function clearFeedback() {
+      revision++;
+      feedback.textContent = '';
+      field.hidden = true;
+      field.value = '';
+    }
+    panel.querySelector('.moment-tune-controls').addEventListener('input', clearFeedback);
+    panel.querySelector('.moment-tune-reset').addEventListener('click', clearFeedback);
+    panel.querySelector('.moment-tune-copy').addEventListener('click', async () => {
+      clearFeedback();
+      const current = revision;
+      const json = JSON.stringify({ format: 'spazmalgon.globe/1', settings }, null, 2);
+      try {
+        await navigator.clipboard.writeText(json);
+        if (revision === current) feedback.textContent = 'Настройки скопированы';
+      } catch {
+        if (revision !== current) return;
+        field.value = json;
+        field.hidden = false;
+        feedback.textContent = 'Скопируйте выделенный текст и вставьте его в сообщение.';
+        field.focus({ preventScroll: true });
+        field.select();
+      }
+    });
+  }
+
+  function moveLayer(layer, x, y) {
+    layer.style.transform = 'translate3d(' + (x * scale).toFixed(2) + 'px,' + (y * scale).toFixed(2) + 'px,0)';
+  }
+
+  function launchComet() {
+    const w = cometSky.clientWidth, h = cometSky.clientHeight;
+    const desktopSky = desktop.matches;
+    const x = w * (desktopSky ? (leftSky ? .32 : .94) : .74) - w * .045 * Math.random();
+    const y = h * (.10 + .30 * Math.random());
+    const dx = -w * (desktopSky ? .17 + .085 * Math.random() : .44 + .15 * Math.random());
+    const dy = Math.min(h * .42, Math.abs(dx) * (.31 + .28 * Math.random()));
+    const angle = Math.atan2(dy, dx);
+    const position = (px, py) => 'translate3d(' + px + 'px,' + py + 'px,0) rotate(' + angle + 'rad)';
+    const duration = 950 + 420 * Math.random();
+    const tailLength = Math.min(184, Math.hypot(dx, dy) * (.33 + .14 * Math.random()));
+    comet.style.setProperty('--comet-tail', tailLength + 'px');
+    comet.style.setProperty('--comet-color', cometColors[Math.floor(Math.random() * cometColors.length)]);
+    comet.animate([
+      { offset: 0, transform: position(x, y), opacity: 0 },
+      { offset: .13, opacity: .94 },
+      { offset: .66, opacity: 1 },
+      { offset: 1, transform: position(x + dx, y + dy), opacity: 0 }
+    ], duration);
+    wake.animate([
+      { offset: 0, transform: 'scaleX(.06)', opacity: .2 },
+      { offset: .34, transform: 'scaleX(.93)', opacity: .92 },
+      { offset: .72, transform: 'scaleX(1)', opacity: .86 },
+      { offset: 1, transform: 'scaleX(.45)', opacity: 0 }
+    ], duration);
+    leftSky = !leftSky;
+    nextComet = snowTime + duration / 1000 + 2.4 + 2.7 * Math.random();
+  }
+
+  function animate(now) {
+    const dt = previousTime ? Math.min((now - previousTime) / 1000, 0.06) : 0;
+    previousTime = now;
+    if (desktop.matches && scene.dataset.state !== 'reward') {
+      vortexTime += dt;
+      paintVortex();
+      // Keep the sphere alive during the camera move while the distant scenery rests.
+      if (scene.dataset.state !== 'countdown') {
+        frame = requestAnimationFrame(animate);
+        return;
+      }
+    }
+    snowTime += dt;
+    if (snowTime >= nextComet) launchComet();
+    if (desktop.matches) {
+      elapsed += dt;
+      const ease = 1 - Math.exp(-4 * dt);
+      pointer.x += (pointer.targetX - pointer.x) * ease;
+      pointer.y += (pointer.targetY - pointer.y) * ease;
+      moveLayer(stars, 4 * Math.sin(elapsed * 0.18) - 8 * pointer.x, 2 * Math.sin(elapsed * 0.14) - 5 * pointer.y);
+      moveLayer(nebula, 14 * Math.sin(elapsed * 0.13) - 18 * pointer.x, 5 * Math.sin(elapsed * 0.21) - 8 * pointer.y);
+      paintFacetLights(elapsed);
+    }
+    drawSnow(dt);
+    frame = requestAnimationFrame(animate);
+  }
+
+  function sync() {
+    releaseScenePointer();
+    cancelAnimationFrame(frame);
+    previousTime = 0;
+    updateClock();
+    prepareVortex().catch(console.error);
+    if (vortexSizeChanged) resizeRestingVortex();
+    const host = desktop.matches ? scene : document.querySelector('.scene');
+    if (!host) return;
+    const skyHost = desktop.matches ? ground.parentElement : host;
+    if (cometSky.parentElement !== skyHost) skyHost.insertBefore(cometSky, desktop.matches ? ground : host.firstChild);
+    cometSky.getAnimations({ subtree: true }).forEach(animation => animation.cancel());
+    nextComet = snowTime + .85;
+    if (canvas.parentElement !== host) {
+      if (desktop.matches) host.insertBefore(canvas, host.querySelector('.moment-brands'));
+      else host.prepend(canvas);
+    }
+    if (!desktop.matches || reducedMotion.matches) {
+      stars.style.removeProperty('transform');
+      nebula.style.removeProperty('transform');
+      pointer.x = pointer.y = pointer.targetX = pointer.targetY = 0;
+    }
+    if (reducedMotion.matches) {
+      if (ctx) ctx.clearRect(0, 0, width, height);
+      return;
+    }
+    if (document.hidden) return;
+    if (desktop.matches) loadDesktopAssets().then(prepareFacetLights).catch(console.error);
+    sizeCanvas();
+    frame = requestAnimationFrame(animate);
+  }
+
+  function trackScenePointer(event) {
+    if (reducedMotion.matches || !event.isPrimary || document.hidden) return;
+    const host = canvas.parentElement;
+    if (!host.contains(event.target) || event.target.closest('.moment-tune')) {
+      releaseScenePointer();
+      return;
+    }
+    const contact = event.pointerType === 'touch' || event.pointerType === 'pen';
+    if (contact) {
+      if (event.type === 'pointerdown') touchId = event.pointerId;
+      if (event.pointerId !== touchId) return;
+    } else if (touchId !== null) return;
+    const rect = canvas.getBoundingClientRect();
+    trackSnowPointer(event, rect);
+    if (contact || !desktop.matches || !finePointer.matches) return;
+    pointer.targetX = Math.max(-1, Math.min(1, 2 * (event.clientX - rect.left) / rect.width - 1));
+    pointer.targetY = Math.max(-1, Math.min(1, 2 * (event.clientY - rect.top) / rect.height - 1));
+  }
+  function releaseScenePointer() {
+    touchId = null;
+    releaseSnowPointer();
+    pointer.targetX = pointer.targetY = 0;
+  }
+  function endContact(event) {
+    if (event.pointerId === touchId) releaseScenePointer();
+  }
+  document.addEventListener('pointerdown', trackScenePointer, { passive: true });
+  document.addEventListener('pointermove', trackScenePointer, { passive: true });
+  document.addEventListener('pointerup', endContact, { passive: true });
+  document.addEventListener('pointercancel', endContact, { passive: true });
+  document.addEventListener('pointerout', event => {
+    if (!canvas.parentElement.contains(event.relatedTarget)) releaseScenePointer();
+  }, { passive: true });
+  finePointer.addEventListener('change', releaseScenePointer);
+  document.addEventListener('moment-mobile-mounted', sync);
+  document.addEventListener('visibilitychange', sync);
+  desktop.addEventListener('change', sync);
+  reducedMotion.addEventListener('change', sync);
+  new ResizeObserver(sizeCanvas).observe(canvas);
+  sync();
+})();
+</script>
+</body>
+</html>

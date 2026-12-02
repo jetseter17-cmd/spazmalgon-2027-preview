@@ -1,0 +1,571 @@
+const predictions = [
+  'С Новым 2027 годом!',
+  'Начало, смелость, самостоятельность — сделай первый шаг к тому, что важно',
+  'Чуткость, доверие, согласие — найди время для тех, кто рядом',
+  'Воображение, радость, творчество — дай своей идее прозвучать',
+  'Порядок, опора, терпение — береги то, на чём держится твой мир',
+  'Свобода, движение, любопытство — позволь знакомой дороге удивить тебя',
+  'Забота, тепло, близость — собери за одним столом дорогих тебе людей',
+  'Тишина, поиск, интуиция — прислушайся к тому, о чём давно думаешь',
+  'Сила, выдержка, решимость — доведи важное для тебя дело до конца',
+  'Число мудрости, сострадания и альтруизма. Появится больше хороших людей и встреч.'
+];
+
+// Myriad Pro Bold outlines with each glyph trimmed to its ink bounds.
+const badgeFigures = {
+  "1": ["0 0 298 650", "M151 650L151 135L149 135L25 194L0 80L173 0L298 0L298 650Z"],
+  "2": ["0 0 461 661", "M461 661L0 661L0 569L83 494Q199 390 247 330.50Q295 271 296 217Q296 175 269.50 148.50Q243 122 190 122Q123 122 51 175L8 67Q95 0 220 0Q328 0 388 56.50Q448 113 448 204Q448 279 403 345Q358 411 275 484L215 534L215 536L461 536Z"],
+  "3": ["0 0 459 672", "M0 627L31 512Q103 552 182 552Q239 552 270 528Q301 504 301 466Q301 420 263 396Q225 372 171 372L109 372L109 263L168 263Q213 263 248 244.50Q283 226 283 188Q283 157 258.50 138.50Q234 120 187 120Q115 120 52 159L21 49Q53 29 107.50 14.50Q162 0 222 0Q322 0 379.50 46Q437 92 437 162Q437 273 318 313L318 315Q379 326 419 369Q459 412 459 474Q459 561 387 616.50Q315 672 193 672Q74 672 0 627Z"],
+  "4": ["0 0 509 650", "M432 650L288 650L288 495L0 495L0 396L245 0L432 0L432 381L509 381L509 495L432 495ZM141 381L288 381L288 237Q288 200 292 116L289 116Q235 223 228 237L142 379Z"],
+  "5": ["0 0 460 661", "M434 0L434 125L182 125L168 225Q196 223 210 223Q317 223 381 270Q460 323 460 433Q460 528 384 594.50Q308 661 181 661Q70 661 0 624L28 510Q92 542 174 542Q227 542 265.50 516.50Q304 491 304 443Q304 335 121 335Q73 335 34 341L76 0Z"],
+  "6": ["0 0 498 670.8", "M427 0.80L427 117.80Q406 116.80 368 119.80Q274 126.80 222 169.30Q170 211.80 156 274.80L159 274.80Q210 223.80 297 223.80Q382 223.80 440 280.80Q498 337.80 498 435.80Q498 533.80 430 602.30Q362 670.80 259 670.80Q134 670.80 67 590.30Q0 509.80 0 386.80Q0 204.80 116 96.80Q211 9.80 366 1.80Q396 -1.20 427 0.80ZM256 558.80L257 558.80Q296 558.80 320 526.30Q344 493.80 344 443.80Q344 395.80 319 363.80Q294 331.80 247 331.80Q217 331.80 193 347.80Q169 363.80 158 388.80Q151 401.80 151 427.80Q153 483.80 180 521.30Q207 558.80 256 558.80Z"],
+  "7": ["0 0 459 650", "M0 0L459 0L459 95L191 650L30 650L298 127L298 125L0 125Z"],
+  "8": ["0 0 491 672", "M250 0L251 0Q357 0 411.50 50Q466 100 466 167Q466 263 371 310L371 313Q423 333 457 374Q491 415 491 474Q491 563 422.50 617.50Q354 672 241 672Q125 672 62.50 618Q0 564 0 491Q0 379 116 328L116 326Q22 277 22 183Q22 102 87 51Q152 0 250 0ZM246 567L247 567Q286 567 311 544Q336 521 336 486Q336 407 234 379Q197 389 176 415Q155 441 155 476Q154 513 179.50 540Q205 567 246 567ZM245 103L244 103Q207 103 186.50 124.50Q166 146 166 178Q166 238 257 266Q284 258 303.50 235.50Q323 213 323 184Q323 150 303.50 126.50Q284 103 245 103Z"],
+  "9": ["0 0 491 671", "M59 670L59 551Q79 554 125 551Q200 548 254 511Q318 469 336 391L334 390Q287 437 202 437Q117 437 58.50 381.50Q0 326 0 234Q0 137 69.50 68.50Q139 0 245 0Q365 0 428 79.50Q491 159 491 280Q491 474 378 579Q286 664 128 670Q99 672 59 670ZM241 111L240 111Q201 111 176 142.50Q151 174 151 225Q151 269 175 299Q199 329 243 329Q302 329 329 287Q336 273 336 248Q337 191 313 151Q289 111 241 111Z"],
+  "2027": ["0 0 2130 672", "M461 661L0 661L0 569L83 494Q199 390 247 330.50Q295 271 296 217Q296 175 269.50 148.50Q243 122 190 122Q123 122 51 175L8 67Q95 0 220 0Q328 0 388 56.50Q448 113 448 204Q448 279 403 345Q358 411 275 484L215 534L215 536L461 536ZM789 672L788 672Q668 672 607 578Q546 484 545 337Q545 188 608 94Q671 0 792 0Q914 0 974 94Q1034 188 1034 333Q1034 488 971.50 580Q909 672 789 672ZM790 557L791 557Q882 557 882 335Q882 115 790 115Q746 115 721.50 171Q697 227 697 335Q696 445 720.50 501Q745 557 790 557ZM1571 661L1110 661L1110 569L1193 494Q1309 390 1357 330.50Q1405 271 1406 217Q1406 175 1379.50 148.50Q1353 122 1300 122Q1233 122 1161 175L1118 67Q1205 0 1330 0Q1438 0 1498 56.50Q1558 113 1558 204Q1558 279 1513 345Q1468 411 1385 484L1325 534L1325 536L1571 536ZM1671 11L2130 11L2130 106L1862 661L1701 661L1969 138L1969 136L1671 136Z"]
+};
+
+function digitSum(value) {
+  return [...String(value)].reduce((sum, digit) => sum + Number(digit), 0);
+}
+
+function glyph(value) {
+  const element = document.createElement('b');
+  element.textContent = value;
+  return element;
+}
+
+function expression(value) {
+  const group = document.createElement('span');
+  for (const digit of String(value)) {
+    if (group.childElementCount) {
+      const plus = document.createElement('i');
+      plus.textContent = '+';
+      group.append(plus);
+    }
+    group.append(glyph(digit));
+  }
+  return group;
+}
+
+// Keep each digit on the same line as the number it is opening out of.
+// Range preserves the source's kerning even when the pair contains two equal digits.
+function openExpression(source, group) {
+  const text = source.firstChild;
+  const digits = [...group.querySelectorAll('b')];
+  if (!text || text.nodeType !== Node.TEXT_NODE || text.length !== digits.length) return;
+  const range = document.createRange();
+  const moves = digits.map((digit, index) => {
+    range.setStart(text, index);
+    range.setEnd(text, index + 1);
+    const from = range.getBoundingClientRect();
+    const to = digit.getBoundingClientRect();
+    return from.left + from.width / 2 - to.left - to.width / 2;
+  });
+  const duration = 320, easing = 'cubic-bezier(.22,.74,.25,1)';
+  digits.forEach((digit, index) => {
+    digit.animate([{transform:'translateX(' + moves[index] + 'px)'}, {transform:'none'}], {duration, easing});
+  });
+  group.querySelectorAll('i').forEach(plus => {
+    plus.animate([{opacity:0}, {opacity:0, offset:.22}, {opacity:1}], {duration, easing});
+  });
+}
+
+export function createMomentReveal(scene, resetCountdown) {
+  const get = selector => scene.querySelector(selector);
+  const clockPairs = [...scene.querySelectorAll('.moment-clock b')];
+  const addends = get('.moment-addends');
+  const subtotals = get('.moment-subtotals');
+  const total = get('.moment-total');
+  const reduction = get('.moment-reduction');
+  const result = get('.moment-result');
+  const hero = get('.moment-number');
+  const card = get('.moment-reward');
+  const badge = get('.moment-badge-number');
+  const svgNS = 'http://www.w3.org/2000/svg';
+  const badgeDrawing = document.createElementNS(svgNS, 'svg');
+  const outline = document.createElementNS(svgNS, 'path');
+  badgeDrawing.setAttribute('aria-hidden', 'true');
+  badgeDrawing.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+  outline.setAttribute('fill', 'currentColor');
+  badgeDrawing.append(outline);
+  const wish = get('.moment-wish');
+  const again = get('.moment-again');
+  const status = get('.moment-status');
+  const magic = createNumberMagic(get('.moment-number-magic'));
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const hues = ['#9de2ff', '#beaaff', '#f3b4ea', '#ffd69e'];
+  const lit = (element, on = true) => element.classList.toggle('is-lit', on);
+  const stage = name => { scene.dataset.state = name; };
+  let frame = 0, last = null, elapsed = 0, finish = null;
+  let cues = [];
+
+  // The lights follow their points in the nebula photograph, including its parallax.
+  const skyLights = document.createElement('span');
+  skyLights.className = 'moment-sky-knots';
+  skyLights.replaceChildren(...Array.from({length:5}, () => document.createElement('i')));
+  get('.moment-nebula').append(skyLights);
+
+  const inkMeasure = document.createElement('canvas').getContext('2d');
+  function alignInk(element) {
+    if (!inkMeasure || !element.textContent) return;
+    inkMeasure.font = '700 1000px "Moment Myriad", Arial, sans-serif';
+    const ink = inkMeasure.measureText(element.textContent);
+    const shift = (ink.width + ink.actualBoundingBoxLeft - ink.actualBoundingBoxRight) / 2000;
+    element.style.setProperty('--ink-x', shift + 'em');
+  }
+  document.fonts.load('700 96px "Moment Myriad"', '0123456789').then(() => {
+    alignInk(hero);
+    alignInk(total);
+  });
+  document.fonts.load('italic 600 18px "Moment Myriad"', 'Число');
+  again.addEventListener('click', () => {
+    if (scene.dataset.state === 'reward' && !card.inert) resetCountdown(true);
+  });
+
+  function clear() {
+    cancelAnimationFrame(frame);
+    frame = 0; last = null; elapsed = 0; cues = []; finish = null;
+    magic.clear();
+    for (const element of [addends, subtotals, total, reduction, result]) lit(element, false);
+    result.hidden = true;
+    card.inert = true;
+    card.removeAttribute('data-new-year');
+    delete card.dataset.reveal;
+  }
+
+  // Count only visible time. A tab switch should never skip the calculation.
+  function tick(now) {
+    if (!finish || document.hidden) { last = null; frame = 0; return; }
+    if (last !== null) elapsed += now - last;
+    last = now;
+    while (cues.length && elapsed >= cues[0].at) cues.shift().action();
+    if (finish) frame = requestAnimationFrame(tick);
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (!finish) return;
+    cancelAnimationFrame(frame);
+    last = null;
+    if (!document.hidden) frame = requestAnimationFrame(tick);
+  });
+  reduced.addEventListener('change', () => { if (reduced.matches && finish) finish(); });
+
+  function start(snapshot, keyboard) {
+    clear();
+    const pairs = snapshot.map(digitSum);
+    const steps = [pairs.reduce((a, b) => a + b, 0)];
+    while (steps.at(-1) > 9) steps.push(digitSum(steps.at(-1)));
+    const value = steps.at(-1);
+    const shown = String(value || 2027);
+    result.hidden = false;
+    hero.textContent = shown;
+    alignInk(hero);
+    const [bounds, path] = badgeFigures[shown];
+    badgeDrawing.setAttribute('viewBox', bounds);
+    outline.setAttribute('d', path);
+    badge.replaceChildren(shown, badgeDrawing);
+    badge.setAttribute('aria-label', value ? 'Твоё число года — ' + shown : '2027 год');
+    wish.textContent = predictions[value];
+    card.toggleAttribute('data-new-year', !value);
+    const groups = snapshot.map(expression);
+    const partials = pairs.map(glyph);
+    addends.replaceChildren(...groups);
+    subtotals.replaceChildren(...partials);
+    total.textContent = steps[0];
+    alignInk(total);
+    reduction.replaceChildren();
+    status.textContent = 'Отсчёт остановлен. ' + snapshot.join(':') + '.';
+    finish = () => {
+      cancelAnimationFrame(frame);
+      finish = null; cues = []; frame = 0;
+      magic.clear();
+      lit(result, false);
+      stage('reward');
+      card.dataset.reveal = 'prediction';
+      card.inert = false;
+      status.textContent = value
+        ? snapshot.join(':') + '. ' + pairs.join(' + ') + ' = ' + steps.join(' → ') +
+          '. Твоё число года — ' + shown + '. ' + predictions[value]
+        : predictions[0];
+      if (keyboard) again.focus({preventScroll:true});
+    };
+    if (reduced.matches) { finish(); return; }
+
+    let at = 0;
+    function after(ms, action) {
+      at += ms;
+      cues.push({at, action});
+    }
+    function unite(sources, target, color) {
+      return Array.from(sources, (from, index) => ({from, to:target, color:color || hues[index % hues.length]}));
+    }
+    function revealNumber(routes) {
+      stage('number');
+      magic.play(routes, 880);
+      lit(reduction, false);
+      lit(total, false);
+    }
+
+    if (value) {
+      // Hold the original four pairs at the end of the camera move before opening them.
+      after(1590, () => {
+        stage('pairs');
+        groups.forEach((group, index) => openExpression(clockPairs[index], group));
+        lit(addends);
+      });
+      after(740, () => {
+        magic.play(groups.flatMap((group, i) => unite(group.querySelectorAll('b'), partials[i], hues[i])), 820);
+        lit(addends, false);
+      });
+      after(600, () => lit(subtotals));
+      after(630, () => stage('sum'));
+      after(470, () => {
+        magic.play(unite(partials, total), 870);
+        lit(subtotals, false);
+      });
+      after(660, () => lit(total));
+      for (let i = 0; i < steps.length - 1; i++) {
+        const previous = steps[i], next = steps[i + 1], finalDigit = i === steps.length - 2;
+        after(560, () => {
+          const group = expression(previous);
+          reduction.replaceChildren(group);
+          openExpression(total, group);
+          lit(total, false);
+          lit(reduction);
+        });
+        after(620, () => {
+          const sources = reduction.querySelectorAll('b');
+          if (finalDigit) revealNumber(unite(sources, hero));
+          else {
+            total.textContent = next;
+            alignInk(total);
+            magic.play(unite(sources, total), 820);
+            lit(reduction, false);
+          }
+        });
+        if (!finalDigit) after(600, () => lit(total));
+      }
+      if (steps.length === 1) after(560, () => revealNumber(unite([total], hero)));
+    } else {
+      after(1400, () => stage('number'));
+    }
+    after(660, () => lit(result));
+    after(1150, () => {
+      lit(result, false);
+      stage('exit');
+    });
+    // The camera is clear before the product enters. Advance the rest with the
+    // same visible-time clock as the calculation, including a desktop tab switch.
+    after(860, () => {
+      stage('reward');
+      card.dataset.reveal = 'pack';
+    });
+    after(420, () => { card.dataset.reveal = 'heading'; });
+    after(460, () => { card.dataset.reveal = 'prediction'; });
+    after(380, () => finish());
+    frame = requestAnimationFrame(tick);
+  }
+
+  return {start, clear};
+}
+// Read the actual character cells so kerning, grid alignment and the responsive
+// Figma layout determine both ends of each flight. Labels under the digits stay put.
+function numberMask(element, origin) {
+  const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+  const range = document.createRange();
+  const cells = [];
+  let left = Infinity,
+    right = -Infinity,
+    top = Infinity,
+    bottom = -Infinity;
+  while (walker.nextNode()) {
+    const text = walker.currentNode;
+    if (!/\d/.test(text.data)) continue;
+    const parent = text.parentElement;
+    const style = getComputedStyle(parent);
+    const scale = parent.offsetWidth ? parent.getBoundingClientRect().width / parent.offsetWidth : 1;
+    const size = parseFloat(style.fontSize) * scale;
+    const font = `${style.fontStyle} ${style.fontWeight} ${size}px ${style.fontFamily}`;
+    for (let i = 0; i < text.length; i++) {
+      if (!/\d/.test(text.data[i])) continue;
+      range.setStart(text, i);
+      range.setEnd(text, i + 1);
+      const box = range.getBoundingClientRect();
+      if (box.width < 0.5 || box.height < 1) continue;
+      cells.push({ digit: text.data[i], font, size, x: box.x, y: box.y, height: box.height });
+      left = Math.min(left, box.left);
+      top = Math.min(top, box.top);
+      right = Math.max(right, box.right);
+      bottom = Math.max(bottom, box.bottom);
+    }
+  }
+  if (!cells.length) return null;
+
+  const mask = document.createElement('canvas');
+  const width = (mask.width = Math.ceil(right - left) + 4);
+  const height = (mask.height = Math.ceil(bottom - top) + 4);
+  const ink = mask.getContext('2d', { willReadFrequently: true });
+  if (!ink) return null;
+  for (const cell of cells) {
+    ink.font = cell.font;
+    const metrics = ink.measureText(cell.digit);
+    const asc = metrics.fontBoundingBoxAscent ?? cell.size * 0.8;
+    const desc = metrics.fontBoundingBoxDescent ?? cell.size * 0.2;
+    ink.fillText(cell.digit, cell.x - left + 2, cell.y - top + 2 + (cell.height + asc - desc) * 0.5);
+  }
+  const data = ink.getImageData(0, 0, width, height).data;
+  const alpha = (x, y) => (x < 0 || y < 0 || x >= width || y >= height ? 0 : data[(y * width + x) * 4 + 3]);
+  const maxSize = Math.max(...cells.map((cell) => cell.size));
+  const step = Math.max(1.45, Math.min(3.2, maxSize * 0.058));
+  const inset = Math.max(1, Math.round(step * 1.15));
+  const points = [];
+  let sx = 0,
+    sy = 0;
+  for (let row = 1, n = 0; row < height - 1; row += step, n++) {
+    for (let col = 1 + ((n % 2) * step) / 2; col < width - 1; col += step) {
+      const noise = Math.imul(Math.round(col) + 71, 0x27d4eb2d) ^ Math.imul(n + 317, 0x45d9f3b);
+      const x = Math.round(col + ((noise & 255) / 255 - 0.5) * step * 0.5);
+      const y = Math.round(row + (((noise >>> 8) & 255) / 255 - 0.5) * step * 0.5);
+      if (alpha(x, y) < 70) continue;
+      const edge =
+        Math.min(alpha(x - inset, y), alpha(x + inset, y), alpha(x, y - inset), alpha(x, y + inset)) < 100;
+      const px = x + left - origin.x - 2,
+        py = y + top - origin.y - 2;
+      points.push({ x: px, y: py, edge });
+      sx += px;
+      sy += py;
+    }
+  }
+  return points.length ? { points, x: sx / points.length, y: sy / points.length, step } : null;
+}
+
+export function createNumberMagic(canvas) {
+  canvas.style.pointerEvents = 'none';
+  const ink = canvas.getContext('2d');
+  const desktop = matchMedia('(width > 800px)');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const palette = ['#acdfff', '#d2bdff', '#ffd391'];
+  const highlights = ['#e6f8ff', '#f2eaff', '#fff1d2'];
+  const glows = new Map();
+  const clamp = (x) => Math.min(1, Math.max(0, x));
+  const ease = (x) => x * x * (3 - 2 * x);
+  const crossfade = (a, b, t) => a + (b - a) * t;
+  let frame = 0,
+    run = null;
+
+  function glow(color) {
+    if (glows.has(color)) return glows.get(color);
+    const sprite = document.createElement('canvas');
+    sprite.width = sprite.height = 32;
+    const g = sprite.getContext('2d');
+    const gradient = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+    gradient.addColorStop(0, '#fff');
+    gradient.addColorStop(0.18, color);
+    gradient.addColorStop(1, 'transparent');
+    g.fillStyle = gradient;
+    g.fillRect(0, 0, 32, 32);
+    glows.set(color, sprite);
+    return sprite;
+  }
+
+  function measure(routes) {
+    const box = canvas.getBoundingClientRect();
+    if (!box.width || !box.height) return null;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const width = Math.round(box.width * dpr),
+      height = Math.round(box.height * dpr);
+    if (canvas.width !== width) canvas.width = width;
+    if (canvas.height !== height) canvas.height = height;
+    const cache = new Map();
+    function mask(element) {
+      if (!cache.has(element)) cache.set(element, numberMask(element, box));
+      return cache.get(element);
+    }
+    const groups = [];
+    for (const route of routes) {
+      if (!route?.from?.isConnected || !route.to?.isConnected) continue;
+      const start = mask(route.from),
+        end = mask(route.to);
+      if (start && end) groups.push({ start, end, color: route.color });
+    }
+    if (!groups.length) return null;
+    const byEnd = new Map(),
+      byStart = new Map();
+    for (const group of groups) {
+      for (const [map, key] of [
+        [byEnd, group.end],
+        [byStart, group.start]
+      ]) {
+        if (!map.has(key)) map.set(key, []);
+        map.get(key).push(group);
+      }
+    }
+    let seed = 0xacf321;
+    const random = () => {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+    // Interleave shared silhouettes. Two incoming routes meet like a single glyph.
+    function portion(mask, lanes, group) {
+      const offset = lanes.indexOf(group);
+      return mask.points.filter((_, i) => i % lanes.length === offset);
+    }
+    for (let i = 0; i < groups.length; i++) {
+      const group = groups[i],
+        { start, end } = group;
+      const from = portion(start, byStart.get(start), group),
+        to = portion(end, byEnd.get(end), group);
+      if (!from.length || !to.length) {
+        group.sparks = [];
+        continue;
+      }
+      const dx = end.x - start.x,
+        dy = end.y - start.y;
+      const distance = Math.hypot(dx, dy);
+      group.nx = distance > 1 ? -dy / distance : 0.86;
+      group.ny = distance > 1 ? dx / distance : -0.51;
+      const lanes = byEnd.get(end);
+      // Bend consistently for one flight; opposing origins approach on different tangents.
+      const side = lanes.length > 1 ? (lanes.indexOf(group) % 2 ? 1 : -1) : i % 2 ? 1 : -1;
+      group.bend = side * Math.max(4, Math.min(20, distance * 0.14));
+      group.dx = dx;
+      group.dy = dy;
+      const custom = group.color && CSS.supports('color', group.color) ? group.color : null;
+      const main = custom || palette[i % 3];
+      const secondary = custom || palette[(i + 1) % 2];
+      group.sparks = [];
+      const count = Math.min(360, Math.max(from.length, to.length));
+      const stride = Math.max(1, Math.floor(to.length * 0.62));
+      const shuffled = to.slice();
+      for (let k = shuffled.length - 1; k > 0; k--) {
+        const ix = Math.floor(random() * (k + 1));
+        [shuffled[k], shuffled[ix]] = [shuffled[ix], shuffled[k]];
+      }
+      for (let k = 0; k < count; k++) {
+        const a = from[Math.floor((k * from.length) / count)],
+          b = shuffled[(Math.floor((k * to.length) / count) + stride) % to.length];
+        const lane = Math.floor(random() * 3) - 1;
+        const spec = random();
+        const color = !custom && lane === 1 && spec > 0.55 ? palette[2] : lane === -1 ? secondary : main;
+        group.sparks.push({
+          ax: a.x - start.x,
+          ay: a.y - start.y,
+          bx: b.x - end.x,
+          by: b.y - end.y,
+          // The exterior lets go first. The remaining strokes briefly hold their shape.
+          release: (a.edge ? 0.008 : 0.13) + random() * 0.15,
+          arrival: 0.7 + (b.edge ? 0.03 : 0.09) + random() * 0.13,
+          lane: lane * Math.min(8, 3 + distance * 0.029) + (random() - 0.5) * 3,
+          phase: random() * Math.PI * 2,
+          length: 0.7 + random() * 0.6,
+          radius: 0.55 + random() * 0.48,
+          alpha: 0.68 + random() * 0.32,
+          color: spec > 0.94 ? (color === palette[2] ? highlights[2] : highlights[i % 3]) : color,
+          glow: spec > 0.915 ? glow(color) : null,
+          tail: spec > 0.64
+        });
+      }
+    }
+    return { box, groups };
+  }
+
+  function paint(progress) {
+    const { box, groups } = run.geometry;
+    ink.setTransform(canvas.width / box.width, 0, 0, canvas.height / box.height, 0, 0);
+    ink.clearRect(0, 0, box.width, box.height);
+    const envelope = ease(clamp(progress / 0.055)) * (1 - ease(clamp((progress - 0.92) / 0.08)));
+    for (const g of groups) {
+      for (const p of g.sparks) {
+        const f = ease(clamp((progress - p.release) / (p.arrival - p.release)));
+        const arch = 4 * f * (1 - f),
+          wave = Math.sin(f * 7 + p.phase);
+        const bend = arch * (g.bend * (0.72 + 0.35 * f) + p.lane + wave * 1.35);
+        const startSpread = (1 - f) ** 2,
+          endSpread = f * f;
+        const x = g.start.x + g.dx * f + g.nx * bend + p.ax * startSpread + p.bx * endSpread;
+        const y = g.start.y + g.dy * f + g.ny * bend + p.ay * startSpread + p.by * endSpread;
+        const radius = p.radius * crossfade(g.start.step, g.end.step, f) * (0.54 - 0.23 * arch);
+        ink.globalAlpha = envelope * p.alpha;
+        ink.fillStyle = p.color;
+        if (p.tail && arch > 0.18) {
+          const tangent = 4 * (1 - 2 * f) * (g.bend + p.lane);
+          const vx = g.dx + tangent * g.nx - 2 * (1 - f) * p.ax + 2 * f * p.bx;
+          const vy = g.dy + tangent * g.ny - 2 * (1 - f) * p.ay + 2 * f * p.by;
+          const speed = Math.hypot(vx, vy) || 1,
+            tail = Math.min(9, speed * 0.038) * arch * p.length;
+          ink.strokeStyle = p.color;
+          ink.globalAlpha = envelope * p.alpha * arch * 0.47;
+          ink.lineWidth = Math.max(0.56, radius * 0.79);
+          ink.beginPath();
+          ink.moveTo(x - (vx / speed) * tail, y - (vy / speed) * tail);
+          ink.lineTo(x, y);
+          ink.stroke();
+        }
+        if (p.glow && arch > 0.04) {
+          const shimmer = 0.59 + 0.41 * Math.sin(p.phase + f * 10) ** 2;
+          const r = radius * (2.9 + 1.6 * arch);
+          ink.globalAlpha = envelope * p.alpha * shimmer * 0.66;
+          ink.drawImage(p.glow, x - r, y - r, 2 * r, 2 * r);
+        }
+        ink.globalAlpha = envelope * p.alpha;
+        ink.fillRect(x - radius * 0.68, y - radius * 0.68, radius * 1.36, radius * 1.36);
+      }
+    }
+    ink.globalAlpha = 1;
+  }
+
+  function clear() {
+    cancelAnimationFrame(frame);
+    frame = 0;
+    run = null;
+    document.removeEventListener('visibilitychange', onVisibilityChange);
+    if (ink) {
+      ink.setTransform(1, 0, 0, 1, 0, 0);
+      ink.clearRect(0, 0, canvas.width, canvas.height);
+    }
+  }
+  function onVisibilityChange() {
+    if (document.hidden) clear();
+  }
+  function tick(now) {
+    if (!run || reduced.matches || !desktop.matches || document.hidden || !canvas.isConnected) {
+      clear();
+      return;
+    }
+    const progress = clamp((now - run.started) / run.duration);
+    if (progress >= 1) {
+      clear();
+      return;
+    }
+    const box = canvas.getBoundingClientRect(),
+      last = run.geometry.box;
+    if (Math.abs(box.width - last.width) > 0.5 || Math.abs(box.height - last.height) > 0.5) {
+      run.geometry = measure(run.routes);
+      if (!run.geometry) {
+        clear();
+        return;
+      }
+    }
+    paint(progress);
+    frame = requestAnimationFrame(tick);
+  }
+  function play(routes, duration) {
+    clear();
+    if (
+      !ink ||
+      !Array.isArray(routes) ||
+      !Number.isFinite(duration) ||
+      duration <= 0 ||
+      reduced.matches ||
+      !desktop.matches ||
+      document.hidden
+    )
+      return;
+    const geometry = measure(routes);
+    if (!geometry) return;
+    run = { geometry, routes, duration, started: performance.now() };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    frame = requestAnimationFrame(tick);
+  }
+  return { play, clear };
+}
