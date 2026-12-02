@@ -7,8 +7,8 @@
 <meta name="color-scheme" content="dark">
 <title>До Нового года · Спазмалгон × ТНТ</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='19' r='15' fill='%23442264' stroke='%23cf75cb' stroke-width='2'/%3E%3Cpath d='M13 34h14M13 13c1.5-2 3-3 6-3' fill='none' stroke='%23ffe39e' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
-<link rel="preload" as="style" href="moment-art.css">
-<link rel="preload" as="style" href="moment-reveal.css?mobile=1">
+<link rel="preload" as="style" href="moment-art.css?scenery=307">
+<link rel="preload" as="style" href="moment-reveal.css?motion=307-2">
 <style>
 :root {
   font-family: Inter, system-ui, -apple-system, sans-serif;
@@ -86,25 +86,17 @@ body, h1, p { margin: 0; }
   pointer-events: none;
 }
 .moment-stars, .moment-nebula { inset: 0; }
-.moment-stars { z-index: 1; opacity: .31; mix-blend-mode: screen; }
-.moment-stars::before, .moment-nebula::before {
-  content: "";
-  position: absolute;
-}
-.moment-stars::before {
-  left: -5.035%; top: 50%; translate: 0 -51.79536%;
+.moment-stars { z-index: 1; }
+.moment-nebula::before { content: ""; position: absolute; }
+/* Both the photograph and its light points use the original Figma image plane. */
+.moment-nebula::before, .moment-nebula .moment-sky-knots {
+  left: 49.6994%; top: 33.7434%; translate: -50% -50%; margin: 0;
   width: 110.06944%; aspect-ratio: 1585 / 992;
-}
-.moment-nebula::before {
-  inset: -5% -5% auto;
-  height: 88%;
-  background-position: center 62%;
-  mask-image: linear-gradient(to bottom, #000 82%, transparent);
 }
 .moment-ground, .moment-facets {
   z-index: 2;
-  left: 50%; top: 66.7%; translate: -50% -65.2%;
-  width: max(100%, calc(1660 * var(--u))); aspect-ratio: 3;
+  left: 50%; top: 63.64%; translate: -50% -22.9%;
+  width: 101.40341%; aspect-ratio: 1460.209 / 390.163;
   mask-image: linear-gradient(to bottom, #000 81%, #000e 87%, #0008 94%, transparent);
 }
 .moment-facets { height: auto; }
@@ -124,8 +116,7 @@ body, h1, p { margin: 0; }
 .moment-orb, .moment-shadow, .moment-button {
   position: absolute; left: 50%; translate: -50% 0;
 }
-.moment-nebula::before { background-size: cover; background-repeat: no-repeat; }
-.moment-stars::before, .moment-ground,
+.moment-nebula::before, .moment-ground,
 .moment-globe, .moment-shadow, .moment-tnt::before, .moment-teva, .moment-button::before {
   background-size: 100% 100%; background-repeat: no-repeat;
 }
@@ -435,16 +426,13 @@ body, h1, p { margin: 0; }
       linear-gradient(165deg, #10204d 1%, #202654 38%, #493461 63%, #20142f 84%, #160c23);
   }
   .moment-scenery::after { display: none; }
-  .moment-nebula { mix-blend-mode: screen; }
-  .moment-stars { opacity: .67; }
   .moment-orb { left: 50%; top: calc(175.771 * var(--u)); width: calc(352.417 * var(--u)); }
   .moment-shadow {
     left: calc(50% + 23 * var(--u)); top: calc(130 * var(--u));
     width: calc(386 * var(--u)); height: calc(408 * var(--u));
   }
   .moment-ground, .moment-facets {
-    width: max(100%, calc(1370 * var(--u))); top: calc(492 * var(--u));
-    translate: -50% -64%;
+    width: max(100%, calc(1120 * var(--u))); top: calc(485 * var(--u));
   }
   .moment-dusk { inset: 64% 0 0; }
   .moment-brands {
@@ -579,6 +567,7 @@ body, h1, p { margin: 0; }
       <div class="moment-bowl">
         <div class="moment-volume">
           <canvas class="moment-vortex"></canvas>
+          <div class="moment-core-shade" aria-hidden="true"></div>
           <div class="moment-glass"></div>
         </div>
       </div>
@@ -666,10 +655,23 @@ body, h1, p { margin: 0; }
   const useParticles = tuning || (!useOrbit && search.get('v') === 'mobile1');
   const useMagic = !useOrbit && !useParticles;
   scene.dataset.orb = useMagic ? 'magic' : useOrbit ? 'orbit' : 'particles';
+  const wideLandscape = matchMedia('(min-width: 1750px), (min-width: 801px) and (min-resolution: 1.5dppx) and (pointer: fine)');
+  let wideSheet;
+  function selectLandscape() {
+    if (!wideLandscape.matches || wideSheet) return;
+    wideSheet = Object.assign(document.createElement('link'), {
+      rel: 'stylesheet', href: 'moment-landscape-wide.css?scenery=307', media: wideLandscape.media
+    });
+    wideSheet.onerror = () => { wideSheet.remove(); wideSheet = null; };
+    document.head.append(wideSheet);
+  }
+  selectLandscape();
+  wideLandscape.addEventListener('change', selectLandscape);
+
   let sceneAssets;
   function loadSceneAssets() {
     if (sceneAssets) return sceneAssets;
-    const styles = ['moment-art.css', 'moment-reveal.css?mobile=1'].map(href =>
+    const styles = ['moment-art.css?scenery=307', 'moment-reveal.css?motion=307-2'].map(href =>
       Object.assign(document.createElement('link'), {rel:'stylesheet', href}));
     const assets = [...styles];
     if (useParticles) {
@@ -710,7 +712,7 @@ body, h1, p { margin: 0; }
 
   function prepareReveal() {
     if (!loadingReveal) {
-      loadingReveal = Promise.all([loadSceneAssets(), import('./moment-reveal.js?magic=2')]).then(([, module]) => {
+      loadingReveal = Promise.all([loadSceneAssets(), import('./moment-reveal.js?motion=307-2')]).then(([, module]) => {
         reveal = module.createMomentReveal(scene, resetCountdown, cueMagic);
         return reveal;
       }).catch(error => {
@@ -762,7 +764,7 @@ body, h1, p { margin: 0; }
           digit.animate([
             {transform:'translate(' + x + 'px,' + y + 'px) scale(' + from.width / to.width + ',' + from.height / to.height + ')'},
             {transform:'none'}
-          ], {duration:1040, easing:'cubic-bezier(.36,.05,.18,1)'});
+          ], {duration:1040, delay:100, fill:'backwards', easing:'cubic-bezier(.36,.05,.18,1)'});
         });
       }
       sequence.start(snapshot, keyboard);
@@ -794,8 +796,8 @@ body, h1, p { margin: 0; }
   function makeFacetSheen(terrain) {
     // Keep the glint map in the texture's coordinate system, including the transparent skyline.
     const band = document.createElement('canvas'), mask = document.createElement('canvas');
-    const w = band.width = mask.width = Math.round(terrain.width / 2.5);
-    const h = band.height = mask.height = Math.round(terrain.height / 2.5);
+    const w = band.width = mask.width = Math.min(868, terrain.naturalWidth);
+    const h = band.height = mask.height = Math.max(1, Math.round(w * terrain.naturalHeight / terrain.naturalWidth));
     const matte = mask.getContext('2d', { willReadFrequently: true });
     const brush = band.getContext('2d');
     matte.drawImage(terrain, 0, 0, w, h);
@@ -903,8 +905,8 @@ body, h1, p { margin: 0; }
       facetLoading = false;
       if (reducedMotion.matches || document.hidden) return;
       const sample = document.createElement('canvas');
-      const w = sample.width = facets.width = Math.round(terrain.naturalWidth / 2);
-      const h = sample.height = facets.height = Math.round(terrain.naturalHeight / 2);
+      const w = sample.width = facets.width = Math.min(1086, terrain.naturalWidth);
+      const h = sample.height = facets.height = Math.max(1, Math.round(w * terrain.naturalHeight / terrain.naturalWidth));
       const surface = sample.getContext('2d', { willReadFrequently: true });
       surface.drawImage(terrain, 0, 0, w, h);
       const pixels = surface.getImageData(0, 0, w, h).data;
@@ -920,7 +922,7 @@ body, h1, p { margin: 0; }
         const light = (.23 * pixels[p] + .58 * pixels[p + 1] + .19 * pixels[p + 2]) / 255;
         if (random() > .045 + .90 * light || light < .09) continue;
         const form = random(), shape = form < .035 ? 2 : form < .38 ? 1 : 0;
-        const size = (shape === 2 ? 9 + random() * 7 : 2.8 + 6.7 * random() ** 2) * w / terrain.naturalWidth;
+        const size = (shape === 2 ? 9 + random() * 7 : 2.8 + 6.7 * random() ** 2) * w / 2172;
         facetGrains.push({
           x, y, size, shape, strength: .70 + .30 * random(),
           wave: 2.8 + u * 17 + v * 13 + 1.7 * Math.sin(8 * u + 2.3 * v),
@@ -1160,13 +1162,20 @@ body, h1, p { margin: 0; }
     if (!disk.width || !disk.height || !figure.height) return;
     const x = (figure.left + figure.width / 2 - disk.left) / disk.width;
     const y = (figure.top + figure.height / 2 - disk.top) / disk.height;
+    volume.style.setProperty('--reading-x', (x * 100) + '%');
+    volume.style.setProperty('--reading-y', (y * 100) + '%');
     magicOrb.setFocus(x * 2 - 1, 1 - y * 2);
   }
   function cueMagic(stage) {
     if (!useMagic) return;
     magicStage = stage;
     if (!magicOrb) return;
-    if (stage === 'reset') magicOrb.setSuspended(false);
+    if (stage === 'reset') {
+      volume.style.removeProperty('--reading-x');
+      volume.style.removeProperty('--reading-y');
+      magicOrb.setFocus(0, 0);
+      magicOrb.setSuspended(false);
+    }
     if (stage === 'reveal') alignMagicFocus();
     magicOrb.setState(stage);
   }

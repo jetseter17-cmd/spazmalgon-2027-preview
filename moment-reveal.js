@@ -84,7 +84,7 @@ function expression(value) {
 
 // Keep each digit on the same line as the number it is opening out of.
 // Range preserves the source's kerning even when the pair contains two equal digits.
-function openExpression(source, group) {
+function openExpression(source, group, duration = 270) {
   const walker = document.createTreeWalker(source, NodeFilter.SHOW_TEXT);
   const characters = [];
   while (walker.nextNode()) {
@@ -105,46 +105,51 @@ function openExpression(source, group) {
     const center = metrics ? (metrics.actualBoundingBoxRight - metrics.actualBoundingBoxLeft) * size / 2000 : from.width / 2;
     return from.left + center - to.left - to.width / 2;
   });
-  const duration = 320, easing = 'cubic-bezier(.22,.74,.25,1)';
+  const timing = {duration, easing:'cubic-bezier(.22,.74,.25,1)'};
   digits.forEach((digit, index) => {
-    digit.animate([{transform:'translateX(' + moves[index] + 'px)'}, {transform:'none'}], {duration, easing});
+    digit.animate([{transform:'translateX(' + moves[index] + 'px)'}, {transform:'none'}], timing);
   });
   group.querySelectorAll('i').forEach(plus => {
-    plus.animate([{opacity:0}, {opacity:0, offset:.22}, {opacity:1}], {duration, easing});
+    plus.animate([{opacity:0}, {opacity:0, offset:.22}, {opacity:1}], timing);
   });
 }
 
 function addSkyLights(nebula) {
   const field = document.createElement('span');
   field.className = 'moment-sky-knots';
-  // The first five lights illuminate the large clouds in the photograph.
-  field.append(...Array.from({length:5}, () => document.createElement('i')));
-
-  // Coordinates and peak diameters are in pixels of the 1942 × 809 sky plate.
+  // Coordinates from the 1585 × 992 Figma sky, shared by every image resolution.
+  const plateWidth = 1585, plateHeight = 992;
+  for (const [x, y] of [[1395,656], [1046,237], [1334,353], [1175,459], [820,407]]) {
+    const cloud = document.createElement('i');
+    cloud.style.left = (100 * x / plateWidth) + '%';
+    cloud.style.top = (100 * y / plateHeight) + '%';
+    field.append(cloud);
+  }
   const starsByTint = [
     ['128 194 255', [
-      [495,93,65], [701,132,46], [1616,151,72], [540,264,25], [622,207,18],
-      [682,322,35], [853,76,19], [1126,296,32], [1457,244,28], [1567,335,19],
-      [1768,232,41], [1634,69,20], [788,302,17], [1682,405,48], [1908,229,24],
+      [1369,550,46], [574,484,42], [1038,418,42], [1425,215,41], [1296,244,40],
+      [1378,474,39], [875,264,38], [1163,580,36], [910,357,36],
     ]],
     ['189 164 255', [
-      [312,158,58], [1258,291,54], [322,299,28], [385,106,17], [520,406,36],
-      [875,247,24], [1249,168,26], [1277,365,31], [1325,111,19], [1465,372,26],
-      [631,30,23], [1017,199,21], [1049,370,17], [1168,479,23], [140,183,24],
+      [352,190,55], [46,419,52], [183,465,51], [133,775,51], [225,543,51],
+      [327,311,50], [1487,477,50], [574,209,48], [452,182,47], [211,225,43],
+      [651,196,42], [409,392,41], [844,196,40], [764,582,40], [1438,853,40],
+      [1030,556,38], [364,538,38], [747,448,36],
     ]],
     ['246 161 236', [
-      [1354,197,58], [419,331,49], [199,83,29], [587,498,25], [667,453,21],
-      [1199,51,26], [1380,312,35], [1097,97,28], [215,262,19], [305,494,51],
-      [433,232,23], [778,443,25], [1071,502,19], [1428,466,27],
+      [146,266,57], [375,653,56], [86,487,52], [315,422,50], [492,334,49],
+      [441,772,49], [46,219,49], [327,844,48], [404,293,45], [995,327,45],
+      [814,515,45], [419,473,43], [961,736,43], [305,614,42], [1180,871,39],
+      [1512,881,35],
     ]],
   ];
   for (const [tint, stars] of starsByTint) {
     for (const [x, y, diameter] of stars) {
       const star = document.createElement('span');
       star.className = diameter >= 45 ? 'moment-sky-star has-rays' : 'moment-sky-star';
-      star.style.left = (100 * x / 1942) + '%';
-      star.style.top = (100 * y / 809) + '%';
-      star.style.width = (100 * diameter / 1942) + '%';
+      star.style.left = (100 * x / plateWidth) + '%';
+      star.style.top = (100 * y / plateHeight) + '%';
+      star.style.width = (100 * diameter / plateWidth) + '%';
       const period = 2.6 + (x % 41) * .058;
       star.style.setProperty('--starlight', tint);
       star.style.setProperty('--period', period.toFixed(2) + 's');
@@ -186,6 +191,7 @@ export function createMomentReveal(scene, resetCountdown, onOrbCue = () => {}) {
   const stage = name => { scene.dataset.state = name; };
   let frame = 0, last = null, elapsed = 0, finish = null;
   let cues = [];
+  let numberFlight = null, flightStart = 0;
 
   addSkyLights(get('.moment-nebula'));
 
@@ -214,7 +220,42 @@ export function createMomentReveal(scene, resetCountdown, onOrbCue = () => {}) {
     const slot = plus.getBoundingClientRect();
     if (Number.isFinite(centerY)) proof.style.setProperty('--plus-mid', (centerY - slot.top - slot.height / 2) + 'px');
   }
-  new ResizeObserver(alignOperators).observe(proof);
+  // Match the visible ink of the large numeral to the printed SVG inside the
+  // ring. The target differs for every glyph, for 2027, and in portrait.
+  function dockNumber(start) {
+    numberFlight?.cancel();
+    numberFlight = null;
+    if (!inkMeasure) return;
+    const style = getComputedStyle(hero);
+    inkMeasure.font = style.fontWeight + ' ' + style.fontSize + ' ' + style.fontFamily;
+    const m = inkMeasure.measureText(hero.textContent);
+    const range = document.createRange();
+    range.selectNodeContents(hero);
+    const text = range.getBoundingClientRect();
+    const box = hero.getBoundingClientRect(), target = outline.getBoundingClientRect();
+    const width = m.actualBoundingBoxLeft + m.actualBoundingBoxRight;
+    const height = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent;
+    if (!width || !height || !target.width || !target.height) return;
+    const x = text.left - m.actualBoundingBoxLeft + width / 2;
+    const y = text.top + (text.height + m.fontBoundingBoxAscent - m.fontBoundingBoxDescent
+      - m.actualBoundingBoxAscent + m.actualBoundingBoxDescent) / 2;
+    const dx = target.left + target.width / 2 - x, dy = target.top + target.height / 2 - y;
+    hero.style.transformOrigin = (x - box.left) + 'px ' + (y - box.top) + 'px';
+    const dock = 'translate(' + dx + 'px,' + dy + 'px) scale(' + target.width / width + ',' + target.height / height + ')';
+    numberFlight = hero.animate([
+      {transform:'none', offset:0, easing:'cubic-bezier(.22,.74,.25,1)'},
+      {transform:'scale(.48)', offset:.29},
+      {transform:'scale(.48)', offset:.54, easing:'cubic-bezier(.40,0,.22,1)'},
+      {transform:dock, offset:1}
+    ], {duration:1240, fill:'both'});
+    flightStart = start;
+    numberFlight.pause();
+    numberFlight.currentTime = elapsed - start;
+  }
+  new ResizeObserver(() => {
+    alignOperators();
+    if (numberFlight) dockNumber(flightStart);
+  }).observe(proof);
   document.fonts.load('700 96px "Moment Myriad"', '0123456789').then(() => {
     alignInk(hero);
     figureMetrics.clear();
@@ -222,8 +263,16 @@ export function createMomentReveal(scene, resetCountdown, onOrbCue = () => {}) {
     alignOperators();
   });
   document.fonts.load('italic 600 18px "Moment Myriad"', 'Число');
-  again.addEventListener('click', () => {
-    if (scene.dataset.state === 'reward' && !card.inert) resetCountdown(true);
+  again.addEventListener('click', async () => {
+    if (scene.dataset.state !== 'reward' || card.inert) return;
+    if (reduced.matches) { resetCountdown(true); return; }
+    card.inert = true;
+    const leave = card.animate([{opacity:1}, {opacity:0}], {duration:150, easing:'ease-out', fill:'both'});
+    await leave.finished;
+    resetCountdown(true);
+    leave.cancel();
+    if (!reduced.matches) get('.moment-center[aria-hidden]').animate([{opacity:0}, {opacity:1}],
+      {duration:300, easing:'cubic-bezier(.22,.74,.25,1)'});
   });
 
   function freezeClock(snapshot) {
@@ -234,6 +283,7 @@ export function createMomentReveal(scene, resetCountdown, onOrbCue = () => {}) {
   }
 
   function clear(keepFrozen = false) {
+    clockPairs.forEach(face => face.classList.remove('is-opened'));
     if (!keepFrozen && clock.classList.contains('is-frozen')) {
       clock.classList.remove('is-frozen');
       clockPairs.forEach(face => face.replaceChildren(face.textContent));
@@ -241,6 +291,8 @@ export function createMomentReveal(scene, resetCountdown, onOrbCue = () => {}) {
     }
     cancelAnimationFrame(frame);
     frame = 0; last = null; elapsed = 0; cues = []; finish = null;
+    numberFlight?.cancel(); numberFlight = null;
+    hero.style.removeProperty('transform-origin');
     magic.clear();
     for (const element of [addends, subtotals, total, reduction, result]) lit(element, false);
     result.hidden = true;
@@ -255,6 +307,7 @@ export function createMomentReveal(scene, resetCountdown, onOrbCue = () => {}) {
     if (last !== null) elapsed += now - last;
     last = now;
     while (cues.length && elapsed >= cues[0].at) cues.shift().action();
+    if (numberFlight) numberFlight.currentTime = elapsed - flightStart;
     if (finish) frame = requestAnimationFrame(tick);
   }
   document.addEventListener('visibilitychange', () => {
@@ -284,6 +337,7 @@ export function createMomentReveal(scene, resetCountdown, onOrbCue = () => {}) {
     wish.textContent = predictions[value];
     card.toggleAttribute('data-new-year', !value);
     const groups = snapshot.map(expression);
+    groups.forEach(group => { group.style.visibility = 'hidden'; });
     const partials = pairs.map(glyph);
     addends.replaceChildren(...groups);
     subtotals.replaceChildren(...withOperators(partials));
@@ -296,6 +350,8 @@ export function createMomentReveal(scene, resetCountdown, onOrbCue = () => {}) {
       finish = null; cues = []; frame = 0;
       magic.clear();
       lit(result, false);
+      result.hidden = true;
+      numberFlight?.cancel(); numberFlight = null;
       stage('reward');
       card.dataset.reveal = 'prediction';
       card.inert = false;
@@ -317,55 +373,64 @@ export function createMomentReveal(scene, resetCountdown, onOrbCue = () => {}) {
     }
     function revealNumber(routes) {
       stage('number');
-      magic.play(routes, 880);
-      lit(reduction, false);
-      lit(total, false);
+      magic.play(routes, 660);
     }
 
     if (value) {
-      // Hold the original four pairs at the end of the camera move before opening them.
-      after(1590, () => {
-        stage('pairs');
-        groups.forEach((group, index) => openExpression(clockPairs[index], group));
-        lit(addends);
+      // The four faces open in one passing beat without leaving the baseline.
+      groups.forEach((group, index) => {
+        after(index ? 54 : 1060, () => {
+          if (!index) {
+            stage('pairs');
+            lit(addends);
+          }
+          // Exchange the ink in a single paint. The two separated glyphs start
+          // at the exact positions of the frozen pair, then slide apart.
+          const face = clockPairs[index];
+          openExpression(face, group, 170);
+          face.classList.add('is-opened');
+          group.style.removeProperty('visibility');
+        });
       });
-      after(740, () => {
-        magic.play(groups.flatMap((group, i) => unite(group.querySelectorAll('b'), partials[i], hues[i])), 820);
-        lit(addends, false);
+      // Keep ink at one or both ends of each flight as its particles travel.
+      after(628, () => {
+        magic.play(groups.flatMap((group, i) => unite(group.querySelectorAll('b'), partials[i], hues[i])), 630);
       });
-      after(600, () => lit(subtotals));
-      after(630, () => stage('sum'));
-      after(470, () => {
-        magic.play(unite(partials, total), 870);
-        lit(subtotals, false);
-      });
-      after(660, () => lit(total));
+      after(145, () => lit(addends, false));
+      after(100, () => lit(subtotals));
+      after(440, () => stage('sum'));
+      after(480, () => magic.play(unite(partials, total), 760));
+      after(230, () => lit(subtotals, false));
+      after(115, () => lit(total));
       for (let i = 0; i < steps.length - 1; i++) {
         const previous = steps[i], next = steps[i + 1], finalDigit = i === steps.length - 2;
-        after(560, () => {
+        after(605, () => {
           const group = expression(previous);
           reduction.replaceChildren(group);
           openExpression(total, group);
           lit(total, false);
           lit(reduction);
         });
-        after(620, () => {
+        after(580, () => {
           const sources = reduction.querySelectorAll('b');
           if (finalDigit) revealNumber(unite(sources, hero));
           else {
             setNumeral(total, next);
-            magic.play(unite(sources, total), 820);
-            lit(reduction, false);
+            magic.play(unite(sources, total), 640);
           }
         });
-        if (!finalDigit) after(600, () => lit(total));
+        after(finalDigit ? 300 : 180, () => lit(reduction, false));
+        if (!finalDigit) after(120, () => lit(total));
       }
-      if (steps.length === 1) after(560, () => revealNumber(unite([total], hero)));
+      if (steps.length === 1) {
+        after(605, () => revealNumber(unite([total], hero)));
+        after(300, () => lit(total, false));
+      }
     } else {
       after(1400, () => stage('number'));
     }
     const magicGlobe = scene.dataset.orb === 'magic';
-    after(660, () => {
+    after(value ? 150 : 660, () => {
       lit(result);
       if (magicGlobe) onOrbCue('reveal');
     });
@@ -376,13 +441,13 @@ export function createMomentReveal(scene, resetCountdown, onOrbCue = () => {}) {
     // The camera is clear before the product enters. Advance the rest with the
     // same visible-time clock as the calculation, including a desktop tab switch.
     after(860, () => {
-      lit(result, false);
       stage('reward');
       card.dataset.reveal = 'pack';
+      if (magicGlobe) dockNumber(elapsed);
     });
     after(420, () => { card.dataset.reveal = 'heading'; });
-    after(460, () => { card.dataset.reveal = 'prediction'; });
-    after(380, () => finish());
+    after(magicGlobe ? 765 : 460, () => { card.dataset.reveal = 'prediction'; });
+    after(480, () => finish());
     frame = requestAnimationFrame(tick);
   }
 
@@ -547,7 +612,11 @@ export function createNumberMagic(canvas) {
       const lanes = byEnd.get(end);
       // Bend consistently for one flight; opposing origins approach on different tangents.
       const side = lanes.length > 1 ? (lanes.indexOf(group) % 2 ? 1 : -1) : i % 2 ? 1 : -1;
-      group.bend = side * Math.max(4, Math.min(20, distance * 0.14));
+      // Neighbouring digits join over a small curve. The four subtotals share
+      // an upward fan whose outer paths rise earlier and higher than its centre.
+      const fan = lanes.length > 2;
+      group.bend = fan ? -Math.sign(group.ny || 1) * Math.min(43, distance * .23)
+        : side * Math.max(3, Math.min(10, distance * .09));
       group.dx = dx;
       group.dy = dy;
       const custom = group.color && CSS.supports('color', group.color) ? group.color : null;
@@ -575,7 +644,7 @@ export function createNumberMagic(canvas) {
           // The exterior lets go first. The remaining strokes briefly hold their shape.
           release: (a.edge ? 0.008 : 0.13) + random() * 0.15,
           arrival: 0.7 + (b.edge ? 0.03 : 0.09) + random() * 0.13,
-          lane: lane * Math.min(8, 3 + distance * 0.029) + (random() - 0.5) * 3,
+          lane: lane * Math.min(fan ? 6 : 3.5, 2 + distance * .021) + (random() - .5) * 2,
           phase: random() * Math.PI * 2,
           length: 0.7 + random() * 0.6,
           radius: 0.55 + random() * 0.48,

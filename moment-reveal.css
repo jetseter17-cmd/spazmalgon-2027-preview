@@ -62,6 +62,21 @@
 .moment:is([data-state="zoom"], [data-state="pairs"], [data-state="sum"]) .moment-orb {
   transform: translate(calc(14.022 * var(--u)), calc(-149.104 * var(--u))) scale(3.729698);
 }
+/* The hand stops the clock a beat before the camera follows the frozen numerals. */
+.moment[data-state="zoom"] :is(.moment-orb, .moment-stars, .moment-nebula) { transition-delay: 100ms; }
+.moment .moment-clock.is-frozen { transition: opacity 180ms ease-out; }
+.moment .moment-clock.is-frozen b { transition: none; }
+.moment-core-shade { display: none; }
+.moment[data-orb="magic"] .moment-volume[data-render="webgl"] .moment-core-shade {
+  position: absolute; inset: 0; display: block; opacity: 0; pointer-events: none;
+  background: radial-gradient(ellipse 18% 18% at var(--reading-x, 50%) var(--reading-y, 50%),
+    #161a3fdd 6%, #202654d4 18%, #22275588 32%, #231b4e38 52%, transparent 76%);
+  transition: opacity 200ms ease-out;
+}
+.moment[data-orb="magic"]:is([data-state="zoom"], [data-state="pairs"], [data-state="sum"],
+  [data-state="number"]:not(:has(.moment-result.is-lit))) .moment-volume[data-render="webgl"] .moment-core-shade {
+  opacity: 1; transition-duration: 380ms;
+}
 .moment[data-state="number"] .moment-orb {
   transform: translate(calc(1.36 * var(--u)), calc(356 * var(--u))) scale(3.729698);
   transition-duration: 720ms;
@@ -95,6 +110,10 @@
 .moment:is([data-state="pairs"], [data-state="sum"], [data-state="number"], [data-state="exit"], [data-state="reward"]) .moment-clock {
   opacity: 0;
 }
+/* Each face hands off to its opened expression on the same stagger. */
+.moment[data-state="pairs"] .moment-clock { opacity: 1; }
+.moment-clock b.is-opened { visibility: hidden; }
+.moment-proof .moment-addends.is-lit { transition-duration: 0ms; }
 .moment:is([data-state="zoom"], [data-state="pairs"], [data-state="sum"], [data-state="number"]) .moment-center[aria-hidden]::after {
   opacity: 1;
 }
@@ -122,7 +141,7 @@
   background: radial-gradient(ellipse, #0d1234bc 0%, #1115358a 37%, transparent 72%);
   opacity: 0; transition: opacity 480ms ease-out;
 }
-.moment:is([data-state="pairs"], [data-state="sum"]) .moment-proof::before { opacity: 1; }
+.moment:is([data-state="pairs"], [data-state="sum"], [data-state="number"]:not(:has(.moment-result.is-lit))) .moment-proof::before { opacity: 1; }
 .moment-number-magic {
   inset: calc(var(--number-line) - 155 * var(--u)) auto auto 50%; translate: -50% 0;
   width: min(100%, calc(800 * var(--u))); height: calc(310 * var(--u));
@@ -180,6 +199,7 @@
 .moment[data-state="reward"] .moment-reward {
   visibility: visible;
 }
+.moment[data-state="countdown"] .moment-reward { display: none; }
 
 .moment-plaque, .moment-pack-heading, .moment-pack, .moment-again {
   position: absolute;
@@ -269,6 +289,18 @@
   /* Let the compositor prepare the full-resolution SVG before its first fade. */
   .moment-plaque { visibility: visible; will-change: opacity; }
   .moment-pack, .moment-pack-heading, .moment-plaque { transition: opacity 360ms ease-out; }
+  .moment-pack {
+    transform: translateY(calc(10 * var(--reward-u)));
+    transition: opacity 330ms ease-out, transform 440ms cubic-bezier(.22,.74,.25,1);
+  }
+  .moment-reward[data-reveal] .moment-pack { transform: none; }
+  .moment-pack-heading {
+    transform: translateY(calc(5 * var(--reward-u)));
+    transition: opacity 300ms ease-out, transform 340ms cubic-bezier(.22,.74,.25,1);
+  }
+  .moment-reward:is([data-reveal="heading"],[data-reveal="prediction"]) .moment-pack-heading { transform: none; }
+  .moment-wish { opacity: 0; }
+  .moment-reward[data-reveal="prediction"] .moment-wish { opacity: 1; transition: opacity 300ms ease-out 120ms; }
   .moment-again { transition: opacity 360ms ease-out, background-color 140ms ease-out, border-color 140ms ease-out; }
 }
 
