@@ -105,13 +105,13 @@ function openExpression(source, group, duration = 270) {
     const center = metrics ? (metrics.actualBoundingBoxRight - metrics.actualBoundingBoxLeft) * size / 2000 : from.width / 2;
     return from.left + center - to.left - to.width / 2;
   });
-  const timing = {duration, easing:'cubic-bezier(.22,.74,.25,1)'};
+  const timing = {duration, easing:'cubic-bezier(.36,0,.32,1)'};
   digits.forEach((digit, index) => {
     digit.animate([{transform:'translateX(' + moves[index] + 'px)'}, {transform:'none'}], timing);
   });
-  group.querySelectorAll('i').forEach(plus => {
-    plus.animate([{opacity:0}, {opacity:0, offset:.22}, {opacity:1}], timing);
-  });
+  for (const plus of group.querySelectorAll('i')) {
+    plus.animate([{opacity:0}, {opacity:0, offset:.16}, {opacity:1}], timing);
+  }
 }
 
 function addSkyLights(nebula) {
@@ -184,7 +184,7 @@ export function createMomentReveal(scene, resetCountdown, onOrbCue = () => {}) {
   const wish = get('.moment-wish');
   const again = get('.moment-again');
   const status = get('.moment-status');
-  const magic = createNumberMagic(get('.moment-number-magic'));
+  const magic = createNumberMagic(get('.moment-number-magic'), () => elapsed);
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const hues = ['#9de2ff', '#beaaff', '#f3b4ea', '#ffd69e'];
   const lit = (element, on = true) => element.classList.toggle('is-lit', on);
@@ -192,6 +192,7 @@ export function createMomentReveal(scene, resetCountdown, onOrbCue = () => {}) {
   let frame = 0, last = null, elapsed = 0, finish = null;
   let cues = [];
   let numberFlight = null, flightStart = 0;
+  let outgoingCard = null, returningGlobe = null;
 
   addSkyLights(get('.moment-nebula'));
 
@@ -241,12 +242,14 @@ export function createMomentReveal(scene, resetCountdown, onOrbCue = () => {}) {
       - m.actualBoundingBoxAscent + m.actualBoundingBoxDescent) / 2;
     const dx = target.left + target.width / 2 - x, dy = target.top + target.height / 2 - y;
     hero.style.transformOrigin = (x - box.left) + 'px ' + (y - box.top) + 'px';
-    const dock = 'translate(' + dx + 'px,' + dy + 'px) scale(' + target.width / width + ',' + target.height / height + ')';
+    const opticalOffset = parseFloat(style.translate) || 0;
+    // The ink narrows just ahead of its movement across the page. Each property
+    // has its own eased path, both start and finish at rest on the same timeline.
     numberFlight = hero.animate([
-      {transform:'none', offset:0, easing:'cubic-bezier(.22,.74,.25,1)'},
-      {transform:'scale(.48)', offset:.29},
-      {transform:'scale(.48)', offset:.54, easing:'cubic-bezier(.40,0,.22,1)'},
-      {transform:dock, offset:1}
+      {offset:0, translate:opticalOffset + 'px 0px', easing:'cubic-bezier(.44,0,.47,1)'},
+      {offset:0, transform:'scale(1)', easing:'cubic-bezier(.27,0,.28,1)'},
+      {offset:1, translate:(opticalOffset + dx) + 'px ' + dy + 'px'},
+      {offset:1, transform:'scale(' + target.width / width + ',' + target.height / height + ')'}
     ], {duration:1240, fill:'both'});
     flightStart = start;
     numberFlight.pause();
@@ -263,16 +266,29 @@ export function createMomentReveal(scene, resetCountdown, onOrbCue = () => {}) {
     alignOperators();
   });
   document.fonts.load('italic 600 18px "Moment Myriad"', 'Число');
-  again.addEventListener('click', async () => {
+  function clearCard() {
+    card.removeAttribute('data-new-year');
+    delete card.dataset.reveal;
+  }
+  again.addEventListener('click', () => {
     if (scene.dataset.state !== 'reward' || card.inert) return;
     if (reduced.matches) { resetCountdown(true); return; }
     card.inert = true;
-    const leave = card.animate([{opacity:1}, {opacity:0}], {duration:150, easing:'ease-out', fill:'both'});
-    await leave.finished;
+    card.dataset.returning = '';
+    outgoingCard = card.animate([{opacity:1}, {opacity:0}],
+      {duration:310, easing:'cubic-bezier(.36,0,.50,1)', fill:'both'});
+    // Keep the actual product in place until the incoming globe takes its light.
+    // The timer is already interactive if the visitor wants to stop it again.
+    outgoingCard.finished.then(() => {
+      delete card.dataset.returning;
+      clearCard();
+      outgoingCard.cancel();
+      outgoingCard = null;
+    });
     resetCountdown(true);
-    leave.cancel();
-    if (!reduced.matches) get('.moment-center[aria-hidden]').animate([{opacity:0}, {opacity:1}],
-      {duration:300, easing:'cubic-bezier(.22,.74,.25,1)'});
+    returningGlobe = get('.moment-center[aria-hidden]').animate([{opacity:0}, {opacity:1}],
+      {duration:360, easing:'cubic-bezier(.32,0,.44,1)'});
+    returningGlobe.onfinish = () => { returningGlobe = null; };
   });
 
   function freezeClock(snapshot) {
@@ -297,8 +313,7 @@ export function createMomentReveal(scene, resetCountdown, onOrbCue = () => {}) {
     for (const element of [addends, subtotals, total, reduction, result]) lit(element, false);
     result.hidden = true;
     card.inert = true;
-    card.removeAttribute('data-new-year');
-    delete card.dataset.reveal;
+    if (!outgoingCard) clearCard();
   }
 
   // Count only visible time. A tab switch should never skip the calculation.
@@ -307,16 +322,39 @@ export function createMomentReveal(scene, resetCountdown, onOrbCue = () => {}) {
     if (last !== null) elapsed += now - last;
     last = now;
     while (cues.length && elapsed >= cues[0].at) cues.shift().action();
+    magic.sample(elapsed);
     if (numberFlight) numberFlight.currentTime = elapsed - flightStart;
     if (finish) frame = requestAnimationFrame(tick);
   }
+  const heldAnimations = new Set();
   document.addEventListener('visibilitychange', () => {
+    // The compositor and the visible-time cue clock must stop on the same frame.
+    // The numeral flight is already paused and scrubbed directly by the cue clock.
+    if (document.hidden) {
+      for (const animation of scene.getAnimations({subtree:true})) {
+        if (animation.playState !== 'running') continue;
+        const time = animation.currentTime;
+        animation.pause();
+        if (time !== null) animation.currentTime = time;
+        heldAnimations.add(animation);
+      }
+    } else {
+      for (const animation of heldAnimations) {
+        if (animation.playState === 'paused') animation.play();
+      }
+      heldAnimations.clear();
+    }
     if (!finish) return;
     cancelAnimationFrame(frame);
     last = null;
     if (!document.hidden) frame = requestAnimationFrame(tick);
   });
-  reduced.addEventListener('change', () => { if (reduced.matches && finish) finish(); });
+  reduced.addEventListener('change', () => {
+    if (!reduced.matches) return;
+    outgoingCard?.finish();
+    returningGlobe?.finish();
+    if (finish) finish();
+  });
 
   function start(snapshot, keyboard) {
     clear(true);
@@ -373,7 +411,11 @@ export function createMomentReveal(scene, resetCountdown, onOrbCue = () => {}) {
     }
     function revealNumber(routes) {
       stage('number');
-      magic.play(routes, 660);
+      magic.play(routes, 565);
+    }
+    function handOff(source, target) {
+      lit(source, false);
+      lit(target);
     }
 
     if (value) {
@@ -387,7 +429,7 @@ export function createMomentReveal(scene, resetCountdown, onOrbCue = () => {}) {
           // Exchange the ink in a single paint. The two separated glyphs start
           // at the exact positions of the frozen pair, then slide apart.
           const face = clockPairs[index];
-          openExpression(face, group, 170);
+          openExpression(face, group, 270);
           face.classList.add('is-opened');
           group.style.removeProperty('visibility');
         });
@@ -396,20 +438,17 @@ export function createMomentReveal(scene, resetCountdown, onOrbCue = () => {}) {
       after(628, () => {
         magic.play(groups.flatMap((group, i) => unite(group.querySelectorAll('b'), partials[i], hues[i])), 630);
       });
-      after(145, () => lit(addends, false));
-      after(100, () => lit(subtotals));
+      after(245, () => handOff(addends, subtotals));
       after(440, () => stage('sum'));
       after(480, () => magic.play(unite(partials, total), 760));
-      after(230, () => lit(subtotals, false));
-      after(115, () => lit(total));
+      after(345, () => handOff(subtotals, total));
       for (let i = 0; i < steps.length - 1; i++) {
         const previous = steps[i], next = steps[i + 1], finalDigit = i === steps.length - 2;
         after(605, () => {
           const group = expression(previous);
           reduction.replaceChildren(group);
           openExpression(total, group);
-          lit(total, false);
-          lit(reduction);
+          handOff(total, reduction);
         });
         after(580, () => {
           const sources = reduction.querySelectorAll('b');
@@ -419,30 +458,29 @@ export function createMomentReveal(scene, resetCountdown, onOrbCue = () => {}) {
             magic.play(unite(sources, total), 640);
           }
         });
-        after(finalDigit ? 300 : 180, () => lit(reduction, false));
-        if (!finalDigit) after(120, () => lit(total));
+        if (!finalDigit) after(300, () => handOff(reduction, total));
       }
       if (steps.length === 1) {
         after(605, () => revealNumber(unite([total], hero)));
-        after(300, () => lit(total, false));
       }
     } else {
       after(1400, () => stage('number'));
     }
     const magicGlobe = scene.dataset.orb === 'magic';
-    after(value ? 150 : 660, () => {
-      lit(result);
+    after(value ? 450 : 660, () => {
+      if (value) handOff(steps.length > 1 ? reduction : total, result);
+      else lit(result);
       if (magicGlobe) onOrbCue('reveal');
     });
     after(magicGlobe ? 500 : 1150, () => {
       if (!magicGlobe) lit(result, false);
       stage('exit');
     });
-    // The camera is clear before the product enters. Advance the rest with the
-    // same visible-time clock as the calculation, including a desktop tab switch.
-    after(860, () => {
+    // The pack catches the last part of the glass descent. Keep the numeral
+    // in the reading plane until the rim has travelled out of view.
+    after(365, () => { card.dataset.reveal = 'pack'; });
+    after(425, () => {
       stage('reward');
-      card.dataset.reveal = 'pack';
       if (magicGlobe) dockNumber(elapsed);
     });
     after(420, () => { card.dataset.reveal = 'heading'; });
@@ -451,7 +489,7 @@ export function createMomentReveal(scene, resetCountdown, onOrbCue = () => {}) {
     frame = requestAnimationFrame(tick);
   }
 
-  return {start, clear, freezeClock};
+  return {start, clear, freezeClock, get returning() { return outgoingCard?.finished; }};
 }
 // Read the actual character cells so kerning, grid alignment and the responsive
 // Figma layout determine both ends of each flight. Labels under the digits stay put.
@@ -524,7 +562,7 @@ function numberMask(element, origin) {
   return points.length ? { points, x: sx / points.length, y: sy / points.length, step } : null;
 }
 
-export function createNumberMagic(canvas) {
+export function createNumberMagic(canvas, sceneTime) {
   canvas.style.pointerEvents = 'none';
   const ink = canvas.getContext('2d');
   const compact = matchMedia('(width <= 800px)');
@@ -537,6 +575,13 @@ export function createNumberMagic(canvas) {
   const crossfade = (a, b, t) => a + (b - a) * t;
   let frame = 0,
     run = null;
+  const resize = new ResizeObserver(([entry]) => {
+    if (!run) return;
+    const box = run.geometry.box;
+    if (Math.abs(entry.contentRect.width - box.width) > .5 || Math.abs(entry.contentRect.height - box.height) > .5) {
+      run.resize = true;
+    }
+  });
 
   function glow(color) {
     if (glows.has(color)) return glows.get(color);
@@ -662,7 +707,9 @@ export function createNumberMagic(canvas) {
     const { box, groups } = run.geometry;
     ink.setTransform(canvas.width / box.width, 0, 0, canvas.height / box.height, 0, 0);
     ink.clearRect(0, 0, box.width, box.height);
-    const envelope = ease(clamp(progress / 0.055)) * (1 - ease(clamp((progress - 0.92) / 0.08)));
+    // After crossing the midpoint, the printed ink takes over the luminous strokes.
+    const arrival = 1 - .32 * ease(clamp((progress - .44) / .42));
+    const envelope = arrival * ease(clamp(progress / .055)) * (1 - ease(clamp((progress - .92) / .08)));
     for (const g of groups) {
       for (const p of g.sparks) {
         const f = ease(clamp((progress - p.release) / (p.arrival - p.release)));
@@ -707,6 +754,7 @@ export function createNumberMagic(canvas) {
     cancelAnimationFrame(frame);
     frame = 0;
     run = null;
+    resize.disconnect();
     document.removeEventListener('visibilitychange', onVisibilityChange);
     if (ink) {
       ink.setTransform(1, 0, 0, 1, 0, 0);
@@ -716,8 +764,9 @@ export function createNumberMagic(canvas) {
   function onVisibilityChange() {
     if (document.hidden) clear();
   }
-  function tick(now) {
-    if (!run || reduced.matches || document.hidden || !canvas.isConnected) {
+  function sample(now) {
+    if (!run) return;
+    if (reduced.matches || !canvas.isConnected) {
       clear();
       return;
     }
@@ -726,9 +775,8 @@ export function createNumberMagic(canvas) {
       clear();
       return;
     }
-    const box = canvas.getBoundingClientRect(),
-      last = run.geometry.box;
-    if (Math.abs(box.width - last.width) > 0.5 || Math.abs(box.height - last.height) > 0.5) {
+    if (run.resize) {
+      run.resize = false;
       run.geometry = measure(run.routes);
       if (!run.geometry) {
         clear();
@@ -736,7 +784,7 @@ export function createNumberMagic(canvas) {
       }
     }
     paint(progress);
-    frame = requestAnimationFrame(tick);
+    if (!sceneTime) frame = requestAnimationFrame(sample);
   }
   function play(routes, duration) {
     clear();
@@ -751,9 +799,12 @@ export function createNumberMagic(canvas) {
       return;
     const geometry = measure(routes);
     if (!geometry) return;
-    run = { geometry, routes, duration, started: performance.now() };
-    document.addEventListener('visibilitychange', onVisibilityChange);
-    frame = requestAnimationFrame(tick);
+    run = { geometry, routes, duration, started: sceneTime ? sceneTime() : performance.now() };
+    resize.observe(canvas);
+    if (!sceneTime) {
+      document.addEventListener('visibilitychange', onVisibilityChange);
+      frame = requestAnimationFrame(sample);
+    }
   }
-  return { play, clear };
+  return { play, clear, sample };
 }

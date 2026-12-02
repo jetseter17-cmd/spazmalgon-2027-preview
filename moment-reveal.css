@@ -1,10 +1,11 @@
 /* The two camera positions share the original globe, glass, light and mounting. */
 .moment {
-  --stop-camera-in: 1040ms;
+  --stop-camera-in: 1000ms;
+  --stop-camera-lead: 60ms;
   --number-line: 50.8189%;
   --number-font: calc(95.577 * var(--u));
   --number-column: calc(118.662 * var(--u));
-  --stop-camera-ease: cubic-bezier(.36, .05, .18, 1);
+  --stop-camera-ease: cubic-bezier(.42, 0, .37, 1);
 }
 .moment-orb {
   transform-origin: center top;
@@ -63,7 +64,7 @@
   transform: translate(calc(14.022 * var(--u)), calc(-149.104 * var(--u))) scale(3.729698);
 }
 /* The hand stops the clock a beat before the camera follows the frozen numerals. */
-.moment[data-state="zoom"] :is(.moment-orb, .moment-stars, .moment-nebula) { transition-delay: 100ms; }
+.moment[data-state="zoom"] :is(.moment-orb, .moment-stars, .moment-nebula) { transition-delay: var(--stop-camera-lead); }
 .moment .moment-clock.is-frozen { transition: opacity 180ms ease-out; }
 .moment .moment-clock.is-frozen b { transition: none; }
 .moment-core-shade { display: none; }
@@ -83,7 +84,7 @@
 }
 .moment:is([data-state="exit"], [data-state="reward"]) .moment-orb {
   transform: translate(calc(1.36 * var(--u)), max(105svh, calc(980 * var(--u)))) scale(3.729698);
-  transition: transform 800ms cubic-bezier(.45,.06,.65,.95);
+  transition: transform 800ms cubic-bezier(.47,0,.61,1);
 }
 .moment:not([data-state="countdown"]) :is(.moment-shadow, .moment-orb .moment-glint--glass) { opacity: 0; }
 .moment:not([data-state="countdown"]) :is(.moment-heading, .moment-intro, .moment-clock-caption, .moment-button) {
@@ -156,7 +157,7 @@
   translate: -50% calc(-50% + .075em); width: max-content;
   margin: 0; opacity: 0; white-space: nowrap;
   font-size: var(--number-font); line-height: 1; letter-spacing: -.04em;
-  transition: opacity 200ms ease-out;
+  transition: opacity 125ms cubic-bezier(.35,0,.50,1);
 }
 .moment-addends, .moment-subtotals {
   display: grid; grid-template-columns: repeat(4, calc(157 * var(--u)));
@@ -184,7 +185,12 @@
 .moment .moment-number { font: inherit; letter-spacing: 0; translate: var(--ink-x, 0em) 0; }
 .moment-total { letter-spacing: 0; margin-left: var(--ink-x, 0em); }
 .moment .moment-number-label { display: none; }
-.moment-proof .is-lit, .moment .moment-result.is-lit { opacity: 1; }
+/* Release and arrival share one beat. Their curves keep one inscription readable
+   while shortening the interval when two sets of strokes compete for attention. */
+.moment-proof .is-lit, .moment .moment-result.is-lit {
+  opacity: 1; transition-timing-function: cubic-bezier(.49,0,.65,1);
+}
+.moment[data-state="number"] .moment-result.is-lit { transition: opacity 110ms cubic-bezier(.36,0,.50,1); }
 /* Final packshot and prediction. Coordinates follow the 1440 × 900 artwork. */
 .moment-reward {
   --reward-u: min(var(--u), calc(100vw / 1240));
@@ -196,10 +202,12 @@
   font-family: "Moment Myriad", "Moment Inter", Arial, sans-serif;
 }
 
-.moment[data-state="reward"] .moment-reward {
+.moment[data-state="reward"] .moment-reward,
+.moment[data-state="exit"] .moment-reward[data-reveal="pack"],
+.moment-reward[data-returning] {
   visibility: visible;
 }
-.moment[data-state="countdown"] .moment-reward { display: none; }
+.moment[data-state="countdown"] .moment-reward:not([data-returning]) { display: none; }
 
 .moment-plaque, .moment-pack-heading, .moment-pack, .moment-again {
   position: absolute;
@@ -400,11 +408,14 @@
     74% { opacity: .97; transform: scale(1); }
   }
   @keyframes moment-sky-flare {
-    0%, 100% { opacity: .07; transform: scale(.50); }
-    24% { opacity: .31; transform: scale(.71); }
-    46% { opacity: 1; transform: scale(1.05); }
-    63% { opacity: .49; transform: scale(.80); }
-    83% { opacity: .14; transform: scale(.57); }
+    0%, 100% {
+      opacity: .07; transform: scale(.50);
+      animation-timing-function: cubic-bezier(.76, 0, .53, 1);
+    }
+    46% {
+      opacity: 1; transform: scale(1.05);
+      animation-timing-function: cubic-bezier(.2, 0, .2, 1);
+    }
   }
 }
 

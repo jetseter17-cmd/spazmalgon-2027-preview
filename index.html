@@ -8,7 +8,7 @@
 <title>До Нового года · Спазмалгон × ТНТ</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='19' r='15' fill='%23442264' stroke='%23cf75cb' stroke-width='2'/%3E%3Cpath d='M13 34h14M13 13c1.5-2 3-3 6-3' fill='none' stroke='%23ffe39e' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preload" as="style" href="moment-art.css?scenery=307">
-<link rel="preload" as="style" href="moment-reveal.css?motion=307-2">
+<link rel="preload" as="style" href="moment-reveal.css?motion=polish3">
 <style>
 :root {
   font-family: Inter, system-ui, -apple-system, sans-serif;
@@ -246,8 +246,12 @@ body, h1, p { margin: 0; }
 .moment[data-state="zoom"] .moment-clock > span + span::before,
 .moment[data-state="zoom"] .moment-clock small { transition: none; }
 .moment[data-state="countdown"] .moment-orb { transition: none; }
-.moment .moment-snow { transition: opacity 180ms ease-out; }
-.moment:not([data-state="countdown"], [data-state="reward"]) .moment-snow { opacity: 0; }
+.moment .moment-snow { transition: opacity 330ms ease-out; }
+.moment:not([data-state="countdown"], [data-state="exit"], [data-state="reward"]) .moment-snow { opacity: 0; }
+.moment[data-state="exit"] .moment-snow { opacity: .35; transition-duration: 720ms; }
+.moment[data-state="reward"] .moment-snow { transition-duration: 600ms; }
+.moment-comet-sky { transition: opacity 240ms ease-out; }
+.moment:not([data-state="countdown"], [data-state="reward"]) .moment-comet-sky { opacity: 0; }
 .moment-clock > span + span::before {
   content: ":"; position: absolute; top: calc(8.42 * var(--u)); left: 0; translate: -50% 0;
   font-size: calc(17 * var(--u)); line-height: calc(21 * var(--u)); color: #ffe39e;
@@ -671,7 +675,7 @@ body, h1, p { margin: 0; }
   let sceneAssets;
   function loadSceneAssets() {
     if (sceneAssets) return sceneAssets;
-    const styles = ['moment-art.css?scenery=307', 'moment-reveal.css?motion=307-2'].map(href =>
+    const styles = ['moment-art.css?scenery=307', 'moment-reveal.css?motion=polish3'].map(href =>
       Object.assign(document.createElement('link'), {rel:'stylesheet', href}));
     const assets = [...styles];
     if (useParticles) {
@@ -712,7 +716,7 @@ body, h1, p { margin: 0; }
 
   function prepareReveal() {
     if (!loadingReveal) {
-      loadingReveal = Promise.all([loadSceneAssets(), import('./moment-reveal.js?motion=307-2')]).then(([, module]) => {
+      loadingReveal = Promise.all([loadSceneAssets(), import('./moment-reveal.js?motion=polish3')]).then(([, module]) => {
         reveal = module.createMomentReveal(scene, resetCountdown, cueMagic);
         return reveal;
       }).catch(error => {
@@ -749,6 +753,10 @@ body, h1, p { margin: 0; }
       // Stopping the timer and starting the calculation never depend on WebGL
       // compilation. The static interior is already in place on a cold visit.
       const [sequence] = await Promise.all([prepareReveal(), useMagic ? null : prepareVortex().catch(console.error)]);
+      // On an immediate replay, keep the old card's ink until its fade ends.
+      // The visible countdown was frozen on the click above.
+      const returning = sequence.returning;
+      if (returning) await returning;
       if (run !== revealRun) return;
       const oldPositions = digits.map(digit => digit.getBoundingClientRect());
       scene.dataset.state = 'zoom';
@@ -757,6 +765,13 @@ body, h1, p { margin: 0; }
       clock.setAttribute('aria-hidden', 'true');
       if (!reducedMotion.matches) {
         const newPositions = digits.map(digit => digit.getBoundingClientRect());
+        const sceneStyle = getComputedStyle(scene);
+        const cameraTiming = {
+          duration: parseFloat(sceneStyle.getPropertyValue('--stop-camera-in')),
+          delay: parseFloat(sceneStyle.getPropertyValue('--stop-camera-lead')),
+          easing: sceneStyle.getPropertyValue('--stop-camera-ease').trim(),
+          fill: 'backwards'
+        };
         digits.forEach((digit, i) => {
           const from = oldPositions[i], to = newPositions[i];
           const x = from.left + from.width / 2 - to.left - to.width / 2;
@@ -764,7 +779,7 @@ body, h1, p { margin: 0; }
           digit.animate([
             {transform:'translate(' + x + 'px,' + y + 'px) scale(' + from.width / to.width + ',' + from.height / to.height + ')'},
             {transform:'none'}
-          ], {duration:1040, delay:100, fill:'backwards', easing:'cubic-bezier(.36,.05,.18,1)'});
+          ], cameraTiming);
         });
       }
       sequence.start(snapshot, keyboard);
@@ -784,7 +799,7 @@ body, h1, p { margin: 0; }
   const comet = cometSky.querySelector('.moment-comet');
   const wake = comet.querySelector('.moment-comet-wake');
   const cometColors = ['#9dcfff', '#c4b8ff', '#d2e7ff'];
-  let nextComet = .85, leftSky = true;
+  let cometTime = 0, nextComet = .85, leftSky = true;
   const canvas = scene.querySelector('.moment-snow');
   const ctx = canvas.getContext('2d');
   const ground = scene.querySelector('.moment-ground');
@@ -970,6 +985,7 @@ body, h1, p { margin: 0; }
   let touchId = null, snowTime = 0;
   let width = 0, height = 0, scale = 1, pixelRatio = 1;
   let frame = 0, previousTime = 0, elapsed = 0;
+  let scenerySpeed = 1, snowFadeLeft = 0;
 
   // Bitmap silhouettes are reused at every depth; all orientation is applied at draw time.
   function makeSprite(color, form) {
@@ -1098,10 +1114,12 @@ body, h1, p { margin: 0; }
     flakes = Array.from({ length: count }, (_, index) => makeFlake(index, count));
   }
 
-  function drawSnow(dt) {
+  function drawSnow(dt, paint = true) {
     if (!ctx || !width || !height) return;
-    ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
-    ctx.clearRect(0, 0, width, height);
+    if (paint) {
+      ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+      ctx.clearRect(0, 0, width, height);
+    }
     const radius = 162 * scale;
     const follow = 1 - Math.exp(-4.2 * dt);
     snowWind.vx *= Math.exp(-4.5 * dt);
@@ -1129,6 +1147,7 @@ body, h1, p { margin: 0; }
       }
       if (flake.x > width + flake.size) flake.x = -flake.size;
       if (flake.x < -flake.size) flake.x = width + flake.size;
+      if (!paint) continue;
       const inGlobe = Math.hypot((flake.x / width - .5) / .20, (flake.y / height - .42) / .23);
       let light = flake.alpha * (.20 + .80 * Math.min(1, inGlobe));
       ctx.save();
@@ -1154,16 +1173,22 @@ body, h1, p { margin: 0; }
   const volume = orb.querySelector('.moment-volume');
   const finalFigure = scene.querySelector('.moment-result');
   let magicOrb, magicLoading, magicStage = 'idle';
+  let zoomAnchor, lastFocusX, lastFocusY;
+  document.addEventListener('scroll', () => { zoomAnchor = null; }, {capture:true, passive:true});
 
-  function alignMagicFocus() {
+  function alignMagicFocus(trackZoom = false) {
     if (!magicOrb || finalFigure.hidden) return;
     const disk = volume.getBoundingClientRect();
-    const figure = finalFigure.getBoundingClientRect();
+    const figure = trackZoom && zoomAnchor ? zoomAnchor : finalFigure.getBoundingClientRect();
     if (!disk.width || !disk.height || !figure.height) return;
-    const x = (figure.left + figure.width / 2 - disk.left) / disk.width;
-    const y = (figure.top + figure.height / 2 - disk.top) / disk.height;
-    volume.style.setProperty('--reading-x', (x * 100) + '%');
-    volume.style.setProperty('--reading-y', (y * 100) + '%');
+    if (trackZoom) zoomAnchor = figure;
+    const x = Math.round((figure.left + figure.width / 2 - disk.left) / disk.width * 100000) / 100000;
+    const y = Math.round((figure.top + figure.height / 2 - disk.top) / disk.height * 100000) / 100000;
+    if (x === lastFocusX && y === lastFocusY) return;
+    if (x !== lastFocusX) volume.style.setProperty('--reading-x', (x * 100) + '%');
+    if (y !== lastFocusY) volume.style.setProperty('--reading-y', (y * 100) + '%');
+    lastFocusX = x;
+    lastFocusY = y;
     magicOrb.setFocus(x * 2 - 1, 1 - y * 2);
   }
   function cueMagic(stage) {
@@ -1171,6 +1196,7 @@ body, h1, p { margin: 0; }
     magicStage = stage;
     if (!magicOrb) return;
     if (stage === 'reset') {
+      zoomAnchor = lastFocusX = lastFocusY = undefined;
       volume.style.removeProperty('--reading-x');
       volume.style.removeProperty('--reading-y');
       magicOrb.setFocus(0, 0);
@@ -1194,8 +1220,10 @@ body, h1, p { margin: 0; }
         };
         new MutationObserver(syncStage).observe(scene, { attributes: true, attributeFilter: ['data-state'] });
         new ResizeObserver(() => {
+          zoomAnchor = undefined;
           if (['zoom', 'pairs', 'sum', 'number'].includes(scene.dataset.state)) alignMagicFocus();
         }).observe(volume);
+        window.addEventListener('resize', () => { zoomAnchor = undefined; });
         syncStage();
         if (magicStage === 'convergence' && scene.dataset.state !== 'zoom') {
           magicOrb.setState('convergence', 1);
@@ -1349,41 +1377,59 @@ body, h1, p { margin: 0; }
       { offset: .66, opacity: 1 },
       { offset: 1, transform: position(x + dx, y + dy), opacity: 0 }
     ], duration);
+    // The light peaks before the trail reaches its full length. Match the
+    // incoming and outgoing slopes of each property at its intermediate keys.
     wake.animate([
-      { offset: 0, transform: 'scaleX(.06)', opacity: .2 },
-      { offset: .34, transform: 'scaleX(.93)', opacity: .92 },
-      { offset: .72, transform: 'scaleX(1)', opacity: .86 },
-      { offset: 1, transform: 'scaleX(.45)', opacity: 0 }
+      { offset: 0, transform: 'scaleX(.06)', easing: 'cubic-bezier(.333,.48,.667,.955)' },
+      { offset: .34, transform: 'scaleX(.93)', easing: 'cubic-bezier(.333,.625,.667,1)' },
+      { offset: .72, transform: 'scaleX(1)', easing: 'cubic-bezier(.333,0,.667,.70)' },
+      { offset: 1, transform: 'scaleX(.45)' }
+    ], duration);
+    wake.animate([
+      { offset: 0, opacity: .2, easing: 'cubic-bezier(.333,.33,.667,1)' },
+      { offset: .34, opacity: .92, easing: 'cubic-bezier(.333,0,.667,.365)' },
+      { offset: .72, opacity: .86, easing: 'cubic-bezier(.333,.033,.667,1)' },
+      { offset: 1, opacity: 0 }
     ], duration);
     leftSky = !leftSky;
-    nextComet = snowTime + duration / 1000 + 2.4 + 2.7 * Math.random();
+    nextComet = cometTime + duration / 1000 + 2.4 + 2.7 * Math.random();
   }
 
   function animate(now) {
     const dt = previousTime ? Math.min((now - previousTime) / 1000, 0.06) : 0;
     previousTime = now;
-    if (scene.dataset.state !== 'reward') {
-      if (useParticles) {
-        vortexTime += dt;
-        paintVortex();
-      }
-      if (useMagic && scene.dataset.state === 'zoom') alignMagicFocus();
-      // Keep the sphere alive during the camera move while the distant scenery rests.
-      if (scene.dataset.state !== 'countdown') {
-        frame = requestAnimationFrame(animate);
-        return;
-      }
+    const stage = scene.dataset.state;
+    const openSky = stage === 'countdown' || stage === 'reward';
+    const returning = stage === 'exit';
+    if (useParticles && stage !== 'reward') {
+      vortexTime += dt;
+      paintVortex();
     }
-    snowTime += dt;
-    if (snowTime >= nextComet) launchComet();
-    elapsed += dt;
+    if (useMagic && stage === 'zoom') alignMagicFocus(true);
+    // Keep the landscape's own clock continuous as the camera passes the glass.
+    const targetSpeed = openSky ? 1 : returning ? .78 : .12;
+    scenerySpeed += (targetSpeed - scenerySpeed) * (1 - Math.exp(-3.2 * dt));
+    const drift = dt * scenerySpeed;
+    elapsed += drift;
+    if (openSky) {
+      cometTime += dt;
+      if (cometTime >= nextComet) launchComet();
+    } else {
+      nextComet = Math.max(nextComet, cometTime + 1.4);
+    }
     const ease = 1 - Math.exp(-4 * dt);
-    pointer.x += (pointer.targetX - pointer.x) * ease;
-    pointer.y += (pointer.targetY - pointer.y) * ease;
+    const targetX = openSky || returning ? pointer.targetX : 0;
+    const targetY = openSky || returning ? pointer.targetY : 0;
+    pointer.x += (targetX - pointer.x) * ease;
+    pointer.y += (targetY - pointer.y) * ease;
     moveLayer(stars, 4 * Math.sin(elapsed * 0.18) - 8 * pointer.x, 2 * Math.sin(elapsed * 0.14) - 5 * pointer.y);
     moveLayer(nebula, 14 * Math.sin(elapsed * 0.13) - 18 * pointer.x, 5 * Math.sin(elapsed * 0.21) - 8 * pointer.y);
     paintFacetLights(elapsed);
-    drawSnow(dt);
+    if (openSky || returning) snowFadeLeft = .36;
+    else snowFadeLeft = Math.max(0, snowFadeLeft - dt);
+    const snowStep = dt * (.55 + .45 * scenerySpeed);
+    snowTime += snowStep;
+    drawSnow(snowStep, snowFadeLeft > 0);
     frame = requestAnimationFrame(animate);
   }
 
@@ -1395,8 +1441,11 @@ body, h1, p { margin: 0; }
     updateClock();
     prepareVortex().catch(console.error);
     if (vortexSizeChanged) resizeRestingVortex();
-    cometSky.getAnimations({ subtree: true }).forEach(animation => animation.cancel());
-    nextComet = snowTime + .85;
+    for (const animation of cometSky.getAnimations({ subtree: true })) {
+      if (reducedMotion.matches) animation.cancel();
+      else if (document.hidden) animation.pause();
+      else if (animation.playState === 'paused') animation.play();
+    }
     if (!desktop.matches || reducedMotion.matches) {
       stars.style.removeProperty('transform');
       nebula.style.removeProperty('transform');
