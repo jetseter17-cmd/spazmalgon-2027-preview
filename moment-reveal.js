@@ -71,6 +71,48 @@ function openExpression(source, group) {
   });
 }
 
+function addSkyLights(nebula) {
+  const field = document.createElement('span');
+  field.className = 'moment-sky-knots';
+  // The first five lights illuminate the large clouds in the photograph.
+  field.append(...Array.from({length:5}, () => document.createElement('i')));
+
+  // Coordinates and peak diameters are in pixels of the 1942 × 809 sky plate.
+  const starsByTint = [
+    ['128 194 255', [
+      [495,93,65], [701,132,46], [1616,151,72], [540,264,25], [622,207,18],
+      [682,322,35], [853,76,19], [1126,296,32], [1457,244,28], [1567,335,19],
+      [1768,232,41], [1634,69,20], [788,302,17], [1682,405,48], [1908,229,24],
+    ]],
+    ['189 164 255', [
+      [312,158,58], [1258,291,54], [322,299,28], [385,106,17], [520,406,36],
+      [875,247,24], [1249,168,26], [1277,365,31], [1325,111,19], [1465,372,26],
+      [631,30,23], [1017,199,21], [1049,370,17], [1168,479,23], [140,183,24],
+    ]],
+    ['246 161 236', [
+      [1354,197,58], [419,331,49], [199,83,29], [587,498,25], [667,453,21],
+      [1199,51,26], [1380,312,35], [1097,97,28], [215,262,19], [305,494,51],
+      [433,232,23], [778,443,25], [1071,502,19], [1428,466,27],
+    ]],
+  ];
+  for (const [tint, stars] of starsByTint) {
+    for (const [x, y, diameter] of stars) {
+      const star = document.createElement('span');
+      star.className = diameter >= 45 ? 'moment-sky-star has-rays' : 'moment-sky-star';
+      star.style.left = (100 * x / 1942) + '%';
+      star.style.top = (100 * y / 809) + '%';
+      star.style.width = (100 * diameter / 1942) + '%';
+      const period = 2.6 + (x % 41) * .058;
+      star.style.setProperty('--starlight', tint);
+      star.style.setProperty('--period', period.toFixed(2) + 's');
+      star.style.setProperty('--phase', (-period * ((x + y) % 97) / 97).toFixed(2) + 's');
+      star.style.setProperty('--angle', ((y % 32) - 16) + 'deg');
+      field.append(star);
+    }
+  }
+  nebula.append(field);
+}
+
 export function createMomentReveal(scene, resetCountdown) {
   const get = selector => scene.querySelector(selector);
   const clockPairs = [...scene.querySelectorAll('.moment-clock b')];
@@ -100,11 +142,7 @@ export function createMomentReveal(scene, resetCountdown) {
   let frame = 0, last = null, elapsed = 0, finish = null;
   let cues = [];
 
-  // The lights follow their points in the nebula photograph, including its parallax.
-  const skyLights = document.createElement('span');
-  skyLights.className = 'moment-sky-knots';
-  skyLights.replaceChildren(...Array.from({length:5}, () => document.createElement('i')));
-  get('.moment-nebula').append(skyLights);
+  addSkyLights(get('.moment-nebula'));
 
   const inkMeasure = document.createElement('canvas').getContext('2d');
   function alignInk(element) {

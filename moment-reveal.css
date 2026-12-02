@@ -346,4 +346,40 @@
     from { opacity: .045; }
     to { opacity: .84; }
   }
+  .moment-sky-star {
+    position: absolute;
+    aspect-ratio: 1;
+    translate: -50% -50%;
+    rotate: var(--angle);
+    background: radial-gradient(closest-side,
+      #fff 0 7%, #eff3ff 10%, rgb(var(--starlight) / .95) 17%,
+      rgb(var(--starlight) / .52) 29%, rgb(var(--starlight) / .14) 53%, transparent 100%);
+    animation: moment-sky-twinkle var(--period) ease-in-out var(--phase) infinite;
+  }
+  .moment-sky-star.has-rays {
+    background: radial-gradient(closest-side,
+      #fff 0 4%, #eff4ff 6%, rgb(var(--starlight) / .95) 11%,
+      rgb(var(--starlight) / .48) 18%, rgb(var(--starlight) / .15) 39%, transparent 93%);
+    animation-name: moment-sky-flare;
+  }
+  .moment-sky-star.has-rays::before {
+    content: "";
+    position: absolute; inset: 0;
+    background: radial-gradient(closest-side, #fff 9%, rgb(var(--starlight) / .95) 37%, rgb(var(--starlight) / .12));
+    clip-path: polygon(0 50%, 39% 48%, 47% 46%, 50% 13%, 53% 46%, 61% 48%, 100% 50%,
+      61% 52%, 53% 54%, 50% 87%, 47% 54%, 39% 52%);
+  }
+  @keyframes moment-sky-twinkle {
+    0%, 100% { opacity: .12; transform: scale(.60); }
+    28% { opacity: .66; transform: scale(.89); }
+    48% { opacity: .27; transform: scale(.72); }
+    74% { opacity: .97; transform: scale(1); }
+  }
+  @keyframes moment-sky-flare {
+    0%, 100% { opacity: .07; transform: scale(.50); }
+    24% { opacity: .31; transform: scale(.71); }
+    46% { opacity: 1; transform: scale(1.05); }
+    63% { opacity: .49; transform: scale(.80); }
+    83% { opacity: .14; transform: scale(.57); }
+  }
 }

@@ -1092,7 +1092,7 @@ body, h1, p { margin: 0; }
   let desktopAssets;
   function loadDesktopAssets() {
     if (desktopAssets) return desktopAssets;
-    const styles = ['moment-art.css', 'moment-reveal.css'].map(href =>
+    const styles = ['moment-art.css', 'moment-reveal.css?sky=2'].map(href =>
       Object.assign(document.createElement('link'), {rel:'stylesheet', media:desktop.media, href}));
     const controls = Object.assign(document.createElement('script'), {src:'moment-vortex.js?preset=1344'});
     const assets = [...styles, controls];
@@ -1131,7 +1131,7 @@ body, h1, p { margin: 0; }
 
   function prepareReveal() {
     if (!loadingReveal) {
-      loadingReveal = Promise.all([loadDesktopAssets(), import('./moment-reveal.js')]).then(([, module]) => {
+      loadingReveal = Promise.all([loadDesktopAssets(), import('./moment-reveal.js?sky=2')]).then(([, module]) => {
         reveal = module.createMomentReveal(scene, resetCountdown);
         return reveal;
       }).catch(error => {
