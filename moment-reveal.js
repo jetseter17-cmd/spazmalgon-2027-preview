@@ -380,7 +380,7 @@ function numberMask(element, origin) {
 export function createNumberMagic(canvas) {
   canvas.style.pointerEvents = 'none';
   const ink = canvas.getContext('2d');
-  const desktop = matchMedia('(width > 800px)');
+  const compact = matchMedia('(width <= 800px)');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const palette = ['#acdfff', '#d2bdff', '#ffd391'];
   const highlights = ['#e6f8ff', '#f2eaff', '#fff1d2'];
@@ -409,7 +409,7 @@ export function createNumberMagic(canvas) {
   function measure(routes) {
     const box = canvas.getBoundingClientRect();
     if (!box.width || !box.height) return null;
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const dpr = Math.min(compact.matches ? 1.5 : 2, window.devicePixelRatio || 1);
     const width = Math.round(box.width * dpr),
       height = Math.round(box.height * dpr);
     if (canvas.width !== width) canvas.width = width;
@@ -566,7 +566,7 @@ export function createNumberMagic(canvas) {
     if (document.hidden) clear();
   }
   function tick(now) {
-    if (!run || reduced.matches || !desktop.matches || document.hidden || !canvas.isConnected) {
+    if (!run || reduced.matches || document.hidden || !canvas.isConnected) {
       clear();
       return;
     }
@@ -595,7 +595,6 @@ export function createNumberMagic(canvas) {
       !Number.isFinite(duration) ||
       duration <= 0 ||
       reduced.matches ||
-      !desktop.matches ||
       document.hidden
     )
       return;
