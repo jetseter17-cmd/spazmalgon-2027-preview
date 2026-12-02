@@ -452,7 +452,8 @@ export function createMomentReveal(scene, resetCountdown, onOrbCue = () => {}) {
       if (magicGlobe) dockNumber(elapsed);
     });
     after(420, () => { card.dataset.reveal = 'heading'; });
-    after(magicGlobe ? 765 : 460, () => { card.dataset.reveal = 'prediction'; });
+    if (magicGlobe) after(485, () => { card.dataset.reveal = 'rim'; });
+    after(magicGlobe ? 280 : 460, () => { card.dataset.reveal = 'prediction'; });
     after(480, () => finish());
     frame = requestAnimationFrame(tick);
   }

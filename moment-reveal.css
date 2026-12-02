@@ -116,7 +116,7 @@
 }
 .moment:is([data-state="zoom"], [data-state="pairs"], [data-state="sum"]) :is(.moment-ground, .moment-facets) { opacity: .83; }
 .moment:is([data-state="zoom"], [data-state="pairs"], [data-state="sum"], [data-state="number"], [data-state="exit"]) .moment-footer { opacity: 0; }
-.moment[data-state="reward"]:has(.moment-reward:is([data-reveal="pack"], [data-reveal="heading"])) .moment-footer { opacity: 0; }
+.moment[data-state="reward"]:has(.moment-reward:not([data-reveal="prediction"])) .moment-footer { opacity: 0; }
 .moment[data-state="reward"] .moment-center[aria-hidden] { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .moment :is(.moment-orb, .moment-shadow, .moment-center[aria-hidden], .moment-clock, .moment-clock b, .moment-clock small,
@@ -206,17 +206,20 @@
   position: absolute;
 }
 
-.moment-plaque, .moment-pack {
+.moment-plaque-print, .moment-plaque::before, .moment-pack {
   background-repeat: no-repeat;
   background-size: 100% 100%;
 }
 
 .moment-plaque {
-  background-image: url("moment-plaque-crest.webp");
   left: calc(50% - 559.394 * var(--reward-u));
   top: calc(50% - 170.730 * var(--reward-u));
   width: calc(502.892 * var(--reward-u));
   aspect-ratio: 985 / 590;
+}
+.moment-plaque-print, .moment-plaque::before {
+  position: absolute; inset: 0;
+  background-image: url("moment-plaque-crest.webp");
 }
 
 /* The inner rim of the 985 × 590 artwork is centred at (492.33, 174.30).
@@ -274,10 +277,10 @@
   touch-action: manipulation;
 }
 
-.moment-plaque, .moment-pack-heading, .moment-pack, .moment-again { opacity: 0; }
+.moment-plaque-print, .moment-pack-heading, .moment-pack, .moment-again { opacity: 0; }
 .moment-reward[data-reveal] .moment-pack,
-.moment-reward:is([data-reveal="heading"], [data-reveal="prediction"]) .moment-pack-heading,
-.moment-reward[data-reveal="prediction"] :is(.moment-plaque, .moment-again) { opacity: 1; }
+.moment-reward[data-reveal]:not([data-reveal="pack"]) .moment-pack-heading,
+.moment-reward[data-reveal="prediction"] :is(.moment-plaque-print, .moment-again) { opacity: 1; }
 .moment-reward[data-reveal="prediction"]:not([inert]) .moment-again { pointer-events: auto; }
 .moment-again:focus-visible { outline: 2px solid #fff3cc; outline-offset: 4px; }
 
@@ -286,9 +289,19 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* Prepare the plaque before its first fade. */
-  .moment-plaque { visibility: visible; will-change: opacity; }
-  .moment-pack, .moment-pack-heading, .moment-plaque { transition: opacity 360ms ease-out; }
+  /* The outgoing product title shares the timer's reading line during a replay. */
+  .moment[data-state="countdown"]:has(.moment-reward[data-returning]) .moment-clock {
+    transition: opacity 160ms ease-in-out 190ms;
+  }
+  /* Expose just the gold stroke from the original artwork ahead of the flying digit. */
+  .moment[data-orb="magic"] .moment-plaque::before {
+    content: "";
+    mask-image: radial-gradient(ellipse 9.6% 16.4% at 49.98294% 29.54254%, transparent 85%, #000 91% 98%, transparent 101%);
+    opacity: 0;
+    transition: opacity 260ms ease-out;
+  }
+  .moment[data-orb="magic"] .moment-reward:is([data-reveal="rim"], [data-reveal="prediction"]) .moment-plaque::before { opacity: 1; }
+  .moment-pack, .moment-pack-heading, .moment-plaque-print { transition: opacity 360ms ease-out; }
   .moment-pack {
     transform: translateY(calc(10 * var(--reward-u)));
     transition: opacity 330ms ease-out, transform 440ms cubic-bezier(.22,.74,.25,1);
@@ -298,7 +311,7 @@
     transform: translateY(calc(5 * var(--reward-u)));
     transition: opacity 300ms ease-out, transform 340ms cubic-bezier(.22,.74,.25,1);
   }
-  .moment-reward:is([data-reveal="heading"],[data-reveal="prediction"]) .moment-pack-heading { transform: none; }
+  .moment-reward[data-reveal]:not([data-reveal="pack"]) .moment-pack-heading { transform: none; }
   .moment-wish > span { color: transparent; }
   .moment-reward[data-reveal="prediction"] .moment-wish > span {
     color: inherit;
@@ -427,5 +440,30 @@
   }
   .moment:is([data-state="exit"], [data-state="reward"]) :is(.moment-ground, .moment-facets) {
     transform: translateY(calc(118 * var(--u)));
+  }
+}
+
+/* A short landscape phone has room beside the plaque for the product. */
+@media (orientation: landscape) and (max-width: 1000px) and (max-height: 500px) {
+  .moment-reward {
+    --plaque-width: min(42vw, calc(.78 * var(--scene-height)), 380px);
+    top: 50%; bottom: auto; translate: 0 -50%; height: var(--scene-height);
+  }
+  .moment-plaque {
+    left: 27%; top: calc(44% - .37 * var(--plaque-width)); translate: -50% 0;
+    width: var(--plaque-width);
+  }
+  .moment-wish { font-size: clamp(12px, 2.1vw, 15px); line-height: 1.28; }
+  .moment-again {
+    left: 27%; top: calc(44% + .23 * var(--plaque-width) + 10px);
+    transform: translateX(-50%); min-height: 44px;
+  }
+  .moment-pack-heading {
+    left: 55%; top: 16%; width: 38%; text-align: left;
+    font-size: clamp(18px, min(3.4vw, 6.4svh), 30px); line-height: 1.08;
+  }
+  .moment-pack {
+    left: 54%; top: 44%; width: min(43vw, calc(.69 * var(--scene-height)));
+    height: auto; aspect-ratio: 505.416 / 287.889;
   }
 }

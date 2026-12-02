@@ -8,7 +8,7 @@
 <title>До Нового года · Спазмалгон × ТНТ</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='19' r='15' fill='%23442264' stroke='%23cf75cb' stroke-width='2'/%3E%3Cpath d='M13 34h14M13 13c1.5-2 3-3 6-3' fill='none' stroke='%23ffe39e' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preload" as="style" href="moment-art.css?scenery=307">
-<link rel="preload" as="style" href="moment-reveal.css?motion=crest1">
+<link rel="preload" as="style" href="moment-reveal.css?motion=crest2">
 <style>
 :root {
   font-family: Inter, system-ui, -apple-system, sans-serif;
@@ -487,6 +487,40 @@ body, h1, p { margin: 0; }
   .moment-tune { --tune-top: max(48px, calc(59 * var(--u))); max-width: calc(100vw - 24px); }
   .moment-tune-panel { width: min(295px, calc(100vw - 24px)); }
 }
+/* Keep the controls in the first landscape phone viewport, including on a cold visit. */
+@media (orientation: landscape) and (max-width: 1000px) and (max-height: 500px) {
+  .moment {
+    --scene-height: max(100svh, 320px);
+    --frame-height: var(--scene-height);
+    --u: calc(var(--scene-height) / 900);
+    height: var(--scene-height);
+    /* A tap on the button must not scroll the oversized glass inside the scene. */
+    overflow: clip;
+  }
+  .moment-button { min-height: 44px; font-size: 15px; }
+  .moment-footer {
+    inset-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right));
+    width: auto;
+  }
+  .moment-legal { line-height: 1.25; }
+
+  /* Keep the portrait camera coordinates for the calculation and its glass. */
+  @media (max-width: 800px) {
+    .moment {
+      --u: calc(var(--scene-height) / 700);
+      --frame-height: calc(844 * var(--u));
+    }
+    .moment[data-state="countdown"] .moment-clock {
+      grid-template-columns: repeat(4, max(28px, calc(50.895 * var(--u))));
+    }
+    .moment[data-state="countdown"] .moment-clock b { font-size: max(15px, calc(25 * var(--u))); }
+    .moment-button { top: calc(574 * var(--u)); }
+  }
+  @media (min-width: 801px) {
+    .moment-intro { top: 69.5%; font-size: max(14px, calc(27 * var(--u))); }
+    .moment-button { top: 75%; }
+  }
+}
 /* Ink-to-ink spacing for the four arithmetic rows. Blank joins occupy
    exactly the same slot as printed plus signs. */
 .moment :is(.moment-proof, .moment-clock.is-frozen) {
@@ -603,7 +637,9 @@ body, h1, p { margin: 0; }
     </div>
     <canvas class="moment-number-magic" width="1" height="1" aria-hidden="true"></canvas>
     <section class="moment-reward" aria-label="Твоё число года и предсказание" inert>
-      <div class="moment-plaque"><b class="moment-badge-number"></b><p class="moment-wish"></p></div>
+      <div class="moment-plaque">
+        <div class="moment-plaque-print"><b class="moment-badge-number"></b><p class="moment-wish"></p></div>
+      </div>
       <h2 class="moment-pack-heading">Пусть Новый год<br>обойдется без боли.<br>Спазмалгон</h2>
       <div class="moment-pack" role="img" aria-label="Спазмалгон, упаковка 20 таблеток"></div>
       <button class="moment-again" type="button">Ещё раз</button>
@@ -689,7 +725,7 @@ body, h1, p { margin: 0; }
   let sceneAssets;
   function loadSceneAssets() {
     if (sceneAssets) return sceneAssets;
-    const styles = ['moment-art.css?scenery=307', 'moment-reveal.css?motion=crest1'].map(href =>
+    const styles = ['moment-art.css?scenery=307', 'moment-reveal.css?motion=crest2'].map(href =>
       Object.assign(document.createElement('link'), {rel:'stylesheet', href}));
     const assets = [...styles];
     if (useParticles) {
@@ -730,7 +766,7 @@ body, h1, p { margin: 0; }
 
   function prepareReveal() {
     if (!loadingReveal) {
-      loadingReveal = Promise.all([loadSceneAssets(), import('./moment-reveal.js?motion=crest1')]).then(([, module]) => {
+      loadingReveal = Promise.all([loadSceneAssets(), import('./moment-reveal.js?motion=crest2')]).then(([, module]) => {
         reveal = module.createMomentReveal(scene, resetCountdown, cueMagic);
         return reveal;
       }).catch(error => {
