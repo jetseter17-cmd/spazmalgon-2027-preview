@@ -29,38 +29,81 @@ function digitSum(value) {
   return [...String(value)].reduce((sum, digit) => sum + Number(digit), 0);
 }
 
+// Use the measured side bearings of the actual face. A narrow 1 and a wide
+// 8 then leave the same visible whitespace on either side of an operator.
+const figureMeasure = document.createElement('canvas').getContext('2d');
+const figureMetrics = new Map();
+function fitFigure(element) {
+  if (!figureMeasure) return;
+  const digit = element.textContent;
+  let m = figureMetrics.get(digit);
+  if (!m) {
+    figureMeasure.font = '700 1000px "Moment Myriad", "Moment Inter", Arial, sans-serif';
+    m = figureMeasure.measureText(digit);
+    figureMetrics.set(digit, m);
+  }
+  element.style.setProperty('--ink-left', m.actualBoundingBoxLeft / 1000 + 'em');
+  element.style.setProperty('--ink-right', (m.actualBoundingBoxRight - m.width) / 1000 + 'em');
+  const mid = (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent -
+    m.fontBoundingBoxAscent + m.fontBoundingBoxDescent) / 2000;
+  if (Number.isFinite(mid)) element.style.setProperty('--ink-mid', mid + 'em');
+}
+
+function setNumeral(element, value) {
+  element.replaceChildren(...Array.from(String(value), digit => {
+    const figure = document.createElement('em');
+    figure.className = 'moment-char';
+    figure.textContent = digit;
+    fitFigure(figure);
+    return figure;
+  }));
+  return element;
+}
+
 function glyph(value) {
   const element = document.createElement('b');
-  element.textContent = value;
-  return element;
+  element.className = 'moment-operand';
+  return setNumeral(element, value);
+}
+
+function plusSign() {
+  const plus = document.createElement('i');
+  plus.textContent = '+';
+  return plus;
+}
+
+function withOperators(terms) {
+  return terms.flatMap((term, index) => index ? [plusSign(), term] : [term]);
 }
 
 function expression(value) {
   const group = document.createElement('span');
-  for (const digit of String(value)) {
-    if (group.childElementCount) {
-      const plus = document.createElement('i');
-      plus.textContent = '+';
-      group.append(plus);
-    }
-    group.append(glyph(digit));
-  }
+  group.append(...withOperators(Array.from(String(value), glyph)));
   return group;
 }
 
 // Keep each digit on the same line as the number it is opening out of.
 // Range preserves the source's kerning even when the pair contains two equal digits.
 function openExpression(source, group) {
-  const text = source.firstChild;
+  const walker = document.createTreeWalker(source, NodeFilter.SHOW_TEXT);
+  const characters = [];
+  while (walker.nextNode()) {
+    const text = walker.currentNode;
+    for (let i = 0; i < text.length; i++) characters.push({ text, i });
+  }
   const digits = [...group.querySelectorAll('b')];
-  if (!text || text.nodeType !== Node.TEXT_NODE || text.length !== digits.length) return;
+  if (characters.length !== digits.length) return;
   const range = document.createRange();
   const moves = digits.map((digit, index) => {
-    range.setStart(text, index);
-    range.setEnd(text, index + 1);
+    const { text, i } = characters[index];
+    range.setStart(text, i);
+    range.setEnd(text, i + 1);
     const from = range.getBoundingClientRect();
     const to = digit.getBoundingClientRect();
-    return from.left + from.width / 2 - to.left - to.width / 2;
+    const metrics = figureMetrics.get(text.data[i]);
+    const size = parseFloat(getComputedStyle(text.parentElement).fontSize);
+    const center = metrics ? (metrics.actualBoundingBoxRight - metrics.actualBoundingBoxLeft) * size / 2000 : from.width / 2;
+    return from.left + center - to.left - to.width / 2;
   });
   const duration = 320, easing = 'cubic-bezier(.22,.74,.25,1)';
   digits.forEach((digit, index) => {
@@ -113,9 +156,11 @@ function addSkyLights(nebula) {
   nebula.append(field);
 }
 
-export function createMomentReveal(scene, resetCountdown) {
+export function createMomentReveal(scene, resetCountdown, onOrbCue = () => {}) {
   const get = selector => scene.querySelector(selector);
-  const clockPairs = [...scene.querySelectorAll('.moment-clock b')];
+  const clock = get('.moment-clock');
+  const clockPairs = [...clock.querySelectorAll('b')];
+  const proof = get('.moment-proof');
   const addends = get('.moment-addends');
   const subtotals = get('.moment-subtotals');
   const total = get('.moment-total');
@@ -152,16 +197,48 @@ export function createMomentReveal(scene, resetCountdown) {
     const shift = (ink.width + ink.actualBoundingBoxLeft - ink.actualBoundingBoxRight) / 2000;
     element.style.setProperty('--ink-x', shift + 'em');
   }
+  // The font engine rounds the baseline at each optical size. Align the
+  // crossbars to the ink after this rounding, including mobile orientation changes.
+  function alignOperators() {
+    const figure = addends.querySelector('.moment-char');
+    const plus = addends.querySelector('i');
+    if (!inkMeasure || !figure || !plus) return;
+    const style = getComputedStyle(figure);
+    inkMeasure.font = style.fontWeight + ' ' + style.fontSize + ' ' + style.fontFamily;
+    const m = inkMeasure.measureText(figure.textContent);
+    const range = document.createRange();
+    range.selectNodeContents(figure);
+    const text = range.getBoundingClientRect();
+    const centerY = text.top + (text.height + m.fontBoundingBoxAscent - m.fontBoundingBoxDescent
+      - m.actualBoundingBoxAscent + m.actualBoundingBoxDescent) / 2;
+    const slot = plus.getBoundingClientRect();
+    if (Number.isFinite(centerY)) proof.style.setProperty('--plus-mid', (centerY - slot.top - slot.height / 2) + 'px');
+  }
+  new ResizeObserver(alignOperators).observe(proof);
   document.fonts.load('700 96px "Moment Myriad"', '0123456789').then(() => {
     alignInk(hero);
-    alignInk(total);
+    figureMetrics.clear();
+    scene.querySelectorAll('.moment-char').forEach(fitFigure);
+    alignOperators();
   });
   document.fonts.load('italic 600 18px "Moment Myriad"', 'Число');
   again.addEventListener('click', () => {
     if (scene.dataset.state === 'reward' && !card.inert) resetCountdown(true);
   });
 
-  function clear() {
+  function freezeClock(snapshot) {
+    const digitCount = snapshot.join('').length;
+    scene.style.setProperty('--equation-scale', Math.min(1, 8 / digitCount));
+    clockPairs.forEach((face, i) => setNumeral(face, snapshot[i]));
+    clock.classList.add('is-frozen');
+  }
+
+  function clear(keepFrozen = false) {
+    if (!keepFrozen && clock.classList.contains('is-frozen')) {
+      clock.classList.remove('is-frozen');
+      clockPairs.forEach(face => face.replaceChildren(face.textContent));
+      scene.style.removeProperty('--equation-scale');
+    }
     cancelAnimationFrame(frame);
     frame = 0; last = null; elapsed = 0; cues = []; finish = null;
     magic.clear();
@@ -189,7 +266,8 @@ export function createMomentReveal(scene, resetCountdown) {
   reduced.addEventListener('change', () => { if (reduced.matches && finish) finish(); });
 
   function start(snapshot, keyboard) {
-    clear();
+    clear(true);
+    if (!clock.classList.contains('is-frozen')) freezeClock(snapshot);
     const pairs = snapshot.map(digitSum);
     const steps = [pairs.reduce((a, b) => a + b, 0)];
     while (steps.at(-1) > 9) steps.push(digitSum(steps.at(-1)));
@@ -208,9 +286,9 @@ export function createMomentReveal(scene, resetCountdown) {
     const groups = snapshot.map(expression);
     const partials = pairs.map(glyph);
     addends.replaceChildren(...groups);
-    subtotals.replaceChildren(...partials);
-    total.textContent = steps[0];
-    alignInk(total);
+    subtotals.replaceChildren(...withOperators(partials));
+    setNumeral(total, steps[0]);
+    alignOperators();
     reduction.replaceChildren();
     status.textContent = 'Отсчёт остановлен. ' + snapshot.join(':') + '.';
     finish = () => {
@@ -275,8 +353,7 @@ export function createMomentReveal(scene, resetCountdown) {
           const sources = reduction.querySelectorAll('b');
           if (finalDigit) revealNumber(unite(sources, hero));
           else {
-            total.textContent = next;
-            alignInk(total);
+            setNumeral(total, next);
             magic.play(unite(sources, total), 820);
             lit(reduction, false);
           }
@@ -287,14 +364,19 @@ export function createMomentReveal(scene, resetCountdown) {
     } else {
       after(1400, () => stage('number'));
     }
-    after(660, () => lit(result));
-    after(1150, () => {
-      lit(result, false);
+    const magicGlobe = scene.dataset.orb === 'magic';
+    after(660, () => {
+      lit(result);
+      if (magicGlobe) onOrbCue('reveal');
+    });
+    after(magicGlobe ? 500 : 1150, () => {
+      if (!magicGlobe) lit(result, false);
       stage('exit');
     });
     // The camera is clear before the product enters. Advance the rest with the
     // same visible-time clock as the calculation, including a desktop tab switch.
     after(860, () => {
+      lit(result, false);
       stage('reward');
       card.dataset.reveal = 'pack';
     });
@@ -304,7 +386,7 @@ export function createMomentReveal(scene, resetCountdown) {
     frame = requestAnimationFrame(tick);
   }
 
-  return {start, clear};
+  return {start, clear, freezeClock};
 }
 // Read the actual character cells so kerning, grid alignment and the responsive
 // Figma layout determine both ends of each flight. Labels under the digits stay put.

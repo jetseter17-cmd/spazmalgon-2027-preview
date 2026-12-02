@@ -1,7 +1,8 @@
 import { THREE, gsap } from './engine.js';
 
 const compactQuery = '(max-width: 700px), (pointer: coarse)';
-const stateDurations = { idle: .6, hover: .45, activation: 1.2, convergence: 1.3, reveal: .5, result: 1, reset: 1 };
+const stateDurations = { idle: .6, hover: .45, activation: 2.15, convergence: 1.5, reveal: .5, result: 1, reset: 1 };
+const particleCounts = { desktop: 5000, compact: 1500 };
 const bounds = {
   size: [.25, 2.5], speed: [0, 2.5], turbulence: [0, 2], fogDensity: [0, 2],
   fogOpacity: [0, 1], bloom: [0, 2], clearRadius: [0, .75], cursorStrength: [0, 2]
@@ -20,9 +21,9 @@ const clamp = (x, min, max) => Math.min(max, Math.max(min, x));
 
 export function defaultOrbSettings(compact = false) {
   return {
-    count: compact ? 850 : 3200, size: 1, speed: 1, turbulence: .95,
-    fogDensity: 1, fogOpacity: .86, coolColor: '#65E5FF', warmColor: '#E65BD8',
-    bloom: .9, clearRadius: .30, cursorStrength: .65, durations: { ...stateDurations }
+    count: particleCounts[compact ? 'compact' : 'desktop'], size: 2.5, speed: 2.5, turbulence: 1,
+    fogDensity: 1.15, fogOpacity: 1, coolColor: '#268aeb', warmColor: '#c619a9',
+    bloom: 2, clearRadius: .46, cursorStrength: 2, durations: { ...stateDurations }
   };
 }
 
@@ -39,7 +40,7 @@ export class MagicOrb {
     this.compactMedia = matchMedia(compactQuery);
     this.motionMedia = matchMedia('(prefers-reduced-motion: reduce)');
     this.compact = this.compactMedia.matches;
-    this.counts = { desktop: 3200, compact: 850 };
+    this.counts = { ...particleCounts };
     this.settings = defaultOrbSettings(this.compact);
     this.phase = { ...resting, wave: 0 };
     this.state = 'idle';
@@ -51,6 +52,7 @@ export class MagicOrb {
     this.pixelRatio = 1;
     this.pointer = { x: 0, y: 0 };
     this.target = { x: 0, y: 0 };
+    this.focus = { x: 0, y: 0 };
     this.queue = [];
     this.events = new AbortController();
     this.requestFrame = this.requestFrame.bind(this);
@@ -133,15 +135,37 @@ export class MagicOrb {
     this.requestFrame();
   }
 
+  // Optical coordinates relative to the glass; positive Y points upwards.
+  // The host can frame a different point on the glass when the camera moves.
+  setFocus(x, y) {
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+    const scale = .86 / Math.max(.86, Math.hypot(x, y));
+    this.focus.x = x * scale;
+    this.focus.y = y * scale;
+    this.dirty = true;
+    this.requestFrame();
+  }
+
+  setSuspended(value) {
+    this.suspended = Boolean(value);
+    this.requestFrame();
+  }
+
   play() {
     this.queue = sequence.slice(1);
     this.startStage(sequence[0]);
   }
 
-  setState(name) {
+  setState(name, progress = 0) {
     if (!Object.hasOwn(stateDurations, name)) return;
     this.queue = [];
     this.startStage(name);
+    // A cold-loaded renderer can join a calculation that is already on screen.
+    if (this.timeline && progress > 0) {
+      this.progress = Math.min(1, progress);
+      this.timeline.progress(this.progress);
+      if (this.progress === 1) this.finishStage();
+    }
   }
 
   reset() {
@@ -220,7 +244,7 @@ export class MagicOrb {
 
   resize() {
     if (this.disposed) return;
-    const { width, height } = this.surface.getBoundingClientRect();
+    const width = this.surface.clientWidth, height = this.surface.clientHeight;
     if (width <= 0 || height <= 0) return;
     const cap = this.compact ? 1.45 : 1.65;
     const maxPixels = this.compact ? 455 : 740;
@@ -231,13 +255,13 @@ export class MagicOrb {
   }
 
   requestFrame() {
-    const inView = !this.disposed && this.visible && !document.hidden;
+    const inView = !this.disposed && !this.suspended && this.visible && !document.hidden;
     if (inView && !this.attemptedField) {
       this.attemptedField = true;
       try {
         this.field = createOrbField(this.canvas, this.compact);
         this.changeMode('webgl');
-        const { width, height } = this.surface.getBoundingClientRect();
+        const width = this.surface.clientWidth, height = this.surface.clientHeight;
         this.field.resize(width, height, this.pixelRatio);
       } catch (error) {
         this.field?.dispose();
@@ -272,7 +296,8 @@ export class MagicOrb {
     }
     if (!this.motionMedia.matches) {
       const dt = Math.min(.09, since);
-      const opticalSpeed = (1 + 1.65 * this.phase.spin) * (1 - .72 * this.phase.result);
+      // The central knot keeps breathing during the calculation, with no reset of its clock.
+      const opticalSpeed = (1 + 1.65 * this.phase.spin) * (1 - .86 * this.phase.collapse) * (1 - .72 * this.phase.result);
       this.clock += dt * this.settings.speed * opticalSpeed;
       const ease = 1 - Math.exp(-5 * dt);
       this.pointer.x += (this.target.x - this.pointer.x) * ease;
@@ -280,7 +305,7 @@ export class MagicOrb {
     }
     if (this.mode === 'webgl') {
       try {
-        this.field.render(this.clock, this.settings, this.phase, this.pointer);
+        this.field.render(this.clock, this.settings, this.phase, this.pointer, this.focus);
       } catch (error) {
         this.field.dispose();
         this.field = null;
@@ -333,6 +358,13 @@ export class MagicOrb {
 // The same two displaced fronts guide the gas and the embedded dust. In the
 // particle pass the free stars have independent, inclined orbits in 3D.
 const orbFrontsGLSL = /* glsl */ `
+  // One continuous travel angle with bounded differential shear. This keeps the
+  // coloured streams coherent even after leaving the countdown open for hours.
+  float currentTurn(float t, float radius, float depth) {
+    float inner = 1. - clamp(radius, 0., 1.);
+    return .098*t + (.10 + .19*inner)*sin(.17*t + .63*depth)
+         + .11*depth*sin(.12*t);
+  }
   vec2 fronts(float a) {
     return vec2(
       .655 + .110 * sin(2. * a - .78) + .125 * cos(3. * a + .66) + .071 * sin(a + .43),
@@ -354,7 +386,7 @@ const orbGasFragment = /* glsl */ `
   uniform sampler2D uNoise;
   uniform float uTime, uDensity, uOpacity, uBloom, uHole, uTurbulence, uCursor;
   uniform float uHover, uSpin, uCollapse, uWave, uWaveGlow, uFlash, uOpen;
-  uniform vec2 uPointer;
+  uniform vec2 uPointer, uFocus;
   uniform vec3 uCool, uWarm;
   varying vec2 vDisk;
   ${orbFrontsGLSL}
@@ -398,18 +430,18 @@ const orbGasFragment = /* glsl */ `
     if (r >= 1.) discard;
     float t = uTime, z = sqrt(max(0., 1.-r*r));
     float focus = .97 - .81*uCollapse;
-    vec2 field = p/max(focus, .16);
+    vec2 center = uFocus * uCollapse;
+    vec2 field = (p-center)/max(focus, .16);
     float fieldR = length(field);
-    vec2 n = p/max(r, .001);
-    float a = atan(p.y, p.x + 1.e-6);
+    float a = atan(field.y, field.x + 1.e-6);
     float twist = uSpin*(.19 + .56*(1.-r)) + uCollapse*.81;
-    a += twist;
+    a += twist + currentTurn(t, fieldR, z);
     vec2 rotated = vec2(cos(a), sin(a));
     vec2 d = rotated * fieldR;
     d += uPointer * uCursor * uHover*.034*(.2+.65*z);
 
-    // Independent clocks in the warp domains shear the fronts; there is no
-    // animated texture-space rotation in idle.
+    // Different drift rates in three warp domains continually re-form the filaments
+    // as the stream fronts travel around the bowl.
     vec2 drift = vec2(.051*t, -.034*t);
     vec3 coarse = fbm(d*2.83 + vec2(.65*z, -.42*z) + drift);
     vec3 fold = fbm(d*5.45 + coarse.xy*(2.3+.82*uTurbulence) - drift*.83 + vec2(11.9, 4.7));
@@ -435,15 +467,16 @@ const orbGasFragment = /* glsl */ `
     float hot = max(cool,warm);
     light *= 1. + uBloom*.12*smoothstep(.35,1.9,hot) + .17*uHover;
 
-    float coreR = length(p*vec2(1.,1.05));
+    float coreR = length((p-center)*vec2(1.,1.05));
     float core = exp2(-coreR*coreR/.0031)*uCollapse;
     float atmosphere = exp2(-coreR*11.)*uCollapse;
     light += (.52*uCool+.65*uWarm)*(.81*atmosphere + 1.55*core);
     light += vec3(.92,.97,1.)*exp2(-coreR*coreR/.00032)*1.58*uCollapse;
-    float flash = uFlash*(.78*exp2(-r*r/.039) + .12*exp2(-r*r/.35));
+    float waveDistance = length(p-uFocus);
+    float flash = uFlash*(.78*exp2(-waveDistance*waveDistance/.039) + .12*exp2(-waveDistance*waveDistance/.35));
     light += vec3(.85,.89,1.) * flash;
-    float waveR = .055 + .94*uWave;
-    float crest = exp2(-abs(r-waveR + .014*fold.z)*75.);
+    float waveR = .055 + (.94+length(uFocus))*uWave;
+    float crest = exp2(-abs(waveDistance-waveR + .014*fold.z)*75.);
     float wave = max(0.,sin(3.141593*uWave)) * uWaveGlow;
     light += (.46*uCool + .39*uWarm + vec3(.13,.13,.20))*crest*wave;
     vec3 deepIndigo = vec3(11.,16.,51.) / 255.;
@@ -459,7 +492,7 @@ const orbDustVertex = /* glsl */ `
   attribute vec4 grain;
   uniform float uTime, uPointScale, uSize, uTurbulence, uHole;
   uniform float uHover, uSpin, uCollapse, uWave, uWaveGlow, uOpen, uResult, uCursor;
-  uniform vec2 uPointer;
+  uniform vec2 uPointer, uFocus;
   uniform vec3 uCool, uWarm;
   varying vec3 vInk;
   varying vec2 vDirection;
@@ -491,7 +524,9 @@ const orbDustVertex = /* glsl */ `
     float laneAngle = a+da;
     float guide = mix(fronts(laneAngle).x-fronts(a).x,fronts(laneAngle).y-fronts(a).y,id);
     r += lane*guide;
-    q.xy = vec2(cos(laneAngle-spiral),sin(laneAngle-spiral))*r;
+    float turn = currentTurn(t, r, z);
+    float projectedAngle = laneAngle - spiral - turn;
+    q.xy = vec2(cos(projectedAngle),sin(projectedAngle))*r;
     q += (.047+.038*loose)*uTurbulence*flow;
     q.xy *= 1.+.115*q.z;  // front and rear particles occupy different projected depths
     vec2 delta = q.xy-uPointer;
@@ -499,15 +534,17 @@ const orbDustVertex = /* glsl */ `
     float radius=length(q.xy);
     vec2 radial=q.xy/max(radius,.001);
     float wave=max(0.,sin(3.141593*uWave))*uWaveGlow;
-    float swept=exp2(-abs(radius-(.055+.94*uWave))*13.)*wave;
     radius=mix(radius,(.028+.115*radius)*(.74+.32*grain.z),uCollapse);
+    vec2 center=uFocus*uCollapse;
+    float waveDistance=length(radial*radius+center-uFocus);
+    float swept=exp2(-abs(waveDistance-(.055+(.94+length(uFocus))*uWave))*13.)*wave;
     radius+=swept*.064;
     float space=min(.77,uHole+.11);
     radius=mix(radius,space+(1.-space)*min(radius,.97),uOpen*.97);
     // Smoothly fold the outer cloud into the dark meniscus, also leaving room
     // for the largest sprites; the DOM clips the full optical opening.
     radius=min(radius,.93)+.048*(1.-exp(-max(0.,radius-.93)*12.));
-    vec2 pos=radial*radius;
+    vec2 pos=radial*radius+center;
     gl_Position=vec4(pos,0.,1.);
 
     float depth=clamp(.53+.54*z,0.,1.);
@@ -523,14 +560,15 @@ const orbDustVertex = /* glsl */ `
     float hush=mix(.19,.035,uResult);
     float clear=mix(hush,1.,smoothstep(uHole*.57,uHole+.20,radius));
     clear=mix(clear,.66,uCollapse);
-    float edge=1.-smoothstep(.90,.989,radius);
+    float edge=1.-smoothstep(.90,.989,length(pos));
     vLight=twinkle*clear*edge*tiny*(.16+.42*depth+.48*bright)*(1.+.23*uHover+swept*.9);
     vLight*=1.-.52*uCollapse; // the compact core stays luminous without clipping
-    float warm=clamp(.50+.49*radial.x-.13*radial.y+.23*sin(12.*grain.z+4.*grain.y),0.,1.);
+    float warm=clamp(.50+.49*cos(laneAngle)-.13*sin(laneAngle)+.23*sin(12.*grain.z+4.*grain.y),0.,1.);
+    warm=mix(warm,id,.54*lane);
     vInk=mix(uCool*.86,uWarm*.94,warm);
     vInk=mix(vInk,(vec3(238.,247.,255.) / 255.),.10+.47*bright+.17*depth);
     vType=flare; vTail=tail; vBloomMask=bright;
-    vec2 tangent = vec2(-radial.y,radial.x) + .64*flow.xy;
+    vec2 tangent = vec2(radial.y,-radial.x) + .64*flow.xy;
     tangent.y=-tangent.y; // gl_PointCoord is oriented downwards
     vDirection=normalize(tangent+vec2(.0001));
   }
@@ -602,7 +640,7 @@ function createOrbField(canvas, compact) {
     noise.needsUpdate = true;
 
     const uniforms = {
-      uNoise: {value:noise}, uPointer: {value:new THREE.Vector2()},
+      uNoise: {value:noise}, uPointer: {value:new THREE.Vector2()}, uFocus: {value:new THREE.Vector2()},
       uCool: {value:new THREE.Vector3()}, uWarm: {value:new THREE.Vector3()},
     };
     for (const name of ['Time','PointScale','Size','Turbulence','Density','Opacity','Bloom','Hole',
@@ -658,7 +696,7 @@ function createOrbField(canvas, compact) {
       width=cssWidth; height=cssHeight; dpr=pixelRatio;
       const scale = Math.min(dpr,(compact ? 450 : 760)/Math.max(1,width,height));
       const w=Math.max(1,Math.round(width*scale)), h=Math.max(1,Math.round(height*scale));
-      renderer.setSize(w,h,false);
+      if (canvas.width !== w || canvas.height !== h) renderer.setSize(w,h,false);
       uniforms.uPointScale.value = Math.min(w,h)/400;
     }
     function setCompact(value) {
@@ -669,7 +707,7 @@ function createOrbField(canvas, compact) {
       const rgb=parseInt(hex.slice(1),16);
       uniform.value.set(((rgb>>>16)&255)/255,((rgb>>>8)&255)/255,(rgb&255)/255);
     }
-    function render(clock,settings,phase,pointer) {
+    function render(clock,settings,phase,pointer,focus) {
       uniforms.uTime.value=clock;
       uniforms.uSize.value=settings.size;
       uniforms.uTurbulence.value=settings.turbulence;
@@ -683,6 +721,7 @@ function createOrbField(canvas, compact) {
       uniforms.uWaveGlow.value=phase.waveGlow; uniforms.uFlash.value=phase.flash;
       uniforms.uOpen.value=phase.open; uniforms.uResult.value=phase.result;
       uniforms.uPointer.value.set(pointer.x,pointer.y);
+      uniforms.uFocus.value.set(focus.x,focus.y);
       if (settings.coolColor!==coolHex) setInk(uniforms.uCool,coolHex=settings.coolColor);
       if (settings.warmColor!==warmHex) setInk(uniforms.uWarm,warmHex=settings.warmColor);
       const n = Math.min(capacity,Math.max(0,Math.round(settings.count)));

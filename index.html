@@ -161,6 +161,37 @@ body, h1, p { margin: 0; }
   transform: translateZ(0);
 }
 .moment-orbit-art svg { display: block; width: 100%; height: 100%; }
+.moment[data-orb="magic"] .moment-volume {
+  background: radial-gradient(ellipse at 50% 49%, #0b1033ed 8%, #0b103380 56%, transparent 85%),
+    linear-gradient(118deg, #123f93bc, #2214484d 49%, #9f147bac), url("background.webp") center / cover, #0b1033;
+}
+.moment[data-orb="magic"] .moment-volume:not([data-render="webgl"]) canvas { visibility: hidden; }
+@media (hover: hover) and (pointer: fine) {
+  .moment[data-orb="magic"][data-state="countdown"] .moment-volume { pointer-events: auto; }
+}
+/* Keep the close-up still until the completed figure lights up. */
+.moment[data-orb="magic"][data-state="number"] .moment-orb {
+  transform: translate(calc(14.022 * var(--u)), calc(-149.104 * var(--u))) scale(3.729698);
+}
+@media (width <= 800px) {
+  .moment[data-orb="magic"][data-state="number"] .moment-orb {
+    transform: translateY(calc(-63.771 * var(--u))) scale(5.351206);
+  }
+}
+/* A browser without WebGL can still mark the exact beat where the sum resolves. */
+@media (prefers-reduced-motion: no-preference) {
+  .moment[data-orb="magic"]:not(:has(.moment-volume[data-render="webgl"])):has(.moment-result.is-lit) .moment-proof::after {
+    content: ""; position: absolute; left: 50%; top: var(--number-line); translate: -50% -50%;
+    width: calc(310 * var(--u)); aspect-ratio: 1; border-radius: 50%;
+    background: radial-gradient(circle, #f8e6ff99 0, #a485ff40 14%, transparent 59%, #86cfff60 62%, transparent 68%);
+    animation: moment-static-wave 500ms ease-out both;
+  }
+  @keyframes moment-static-wave {
+    from { opacity: 0; scale: .13; }
+    21% { opacity: .8; }
+    to { opacity: 0; scale: 1.65; }
+  }
+}
 .moment-clock, .moment-clock-caption, .moment-result { text-shadow: 0 1px 4px #0e123280; }
 /* Match the optical rim inside the image's asymmetric transparent margins. */
 .moment-glass { left: -4.35%; top: -6.4%; width: 110.15%; height: 108.9%; }
@@ -465,6 +496,51 @@ body, h1, p { margin: 0; }
   .moment-tune { --tune-top: max(48px, calc(59 * var(--u))); max-width: calc(100vw - 24px); }
   .moment-tune-panel { width: min(295px, calc(100vw - 24px)); }
 }
+/* Ink-to-ink spacing for the four arithmetic rows. Blank joins occupy
+   exactly the same slot as printed plus signs. */
+.moment :is(.moment-proof, .moment-clock.is-frozen) {
+  --operator-slot: .36em;
+  --figure-gap: .055em;
+}
+.moment .moment-proof :is(.moment-addends, .moment-subtotals, .moment-total, .moment-reduction) {
+  display: flex; align-items: center; justify-content: center;
+  font-size: calc(var(--number-font) * var(--equation-scale, 1));
+  line-height: 1; letter-spacing: 0; translate: -50% -50%; margin: 0;
+}
+.moment .moment-proof .moment-addends { column-gap: var(--operator-slot); }
+.moment .moment-proof :is(.moment-addends, .moment-reduction) > span {
+  display: flex; align-items: center; gap: 0; font-size: inherit;
+}
+.moment .moment-proof :is(.moment-operand, .moment-total) {
+  display: inline-flex; align-items: center; gap: var(--figure-gap);
+}
+.moment :is(.moment-proof, .moment-clock.is-frozen) .moment-char {
+  display: block; position: relative; top: var(--ink-mid);
+  margin-inline: var(--ink-left) var(--ink-right); font-style: normal;
+}
+.moment .moment-proof i {
+  display: block; position: relative; flex: none; width: var(--operator-slot); height: 1em;
+  font-size: inherit; translate: none; color: transparent; text-shadow: none; overflow: hidden;
+}
+.moment .moment-proof i::before, .moment .moment-proof i::after {
+  content: ""; position: absolute; left: 50%; top: calc(50% + var(--plus-mid, 0px)); translate: -50% -50%;
+  width: .205em; height: .041em; background: #ffdaaa; border-radius: .012em;
+}
+.moment .moment-proof i::after { width: .041em; height: .205em; }
+.moment .moment-subtotals > i { opacity: 0; transition: opacity 200ms ease-out; }
+.moment[data-state="sum"] .moment-subtotals > i { opacity: 1; }
+
+.moment[data-state] .moment-clock.is-frozen {
+  display: flex; align-items: center; gap: var(--operator-slot);
+  top: var(--number-line); translate: -50% -50%; width: max-content;
+  font-size: calc(var(--number-font) * var(--equation-scale, 1));
+}
+.moment[data-state] .moment-clock.is-frozen b {
+  display: inline-flex; align-items: center; gap: var(--figure-gap);
+  font-size: inherit; line-height: 1; letter-spacing: 0;
+}
+.moment[data-state] .moment-clock.is-frozen small { display: none; }
+
 </style>
 </head>
 <body>
@@ -585,15 +661,18 @@ body, h1, p { margin: 0; }
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
   const search = new URLSearchParams(location.search);
-  const useOrbit = search.get('orb') === 'orbit' && search.get('tune') !== '1';
-  if (useOrbit) scene.dataset.orb = 'orbit';
+  const tuning = search.get('tune') === '1';
+  const useOrbit = !tuning && search.get('orb') === 'orbit';
+  const useParticles = tuning || (!useOrbit && search.get('v') === 'mobile1');
+  const useMagic = !useOrbit && !useParticles;
+  scene.dataset.orb = useMagic ? 'magic' : useOrbit ? 'orbit' : 'particles';
   let sceneAssets;
   function loadSceneAssets() {
     if (sceneAssets) return sceneAssets;
     const styles = ['moment-art.css', 'moment-reveal.css?mobile=1'].map(href =>
       Object.assign(document.createElement('link'), {rel:'stylesheet', href}));
     const assets = [...styles];
-    if (!useOrbit) {
+    if (useParticles) {
       assets.push(Object.assign(document.createElement('script'), {src:'moment-vortex.js?preset=1344'}));
     }
     sceneAssets = Promise.all(assets.map(asset => new Promise((resolve, reject) => {
@@ -631,8 +710,8 @@ body, h1, p { margin: 0; }
 
   function prepareReveal() {
     if (!loadingReveal) {
-      loadingReveal = Promise.all([loadSceneAssets(), import('./moment-reveal.js?mobile=1')]).then(([, module]) => {
-        reveal = module.createMomentReveal(scene, resetCountdown);
+      loadingReveal = Promise.all([loadSceneAssets(), import('./moment-reveal.js?magic=2')]).then(([, module]) => {
+        reveal = module.createMomentReveal(scene, resetCountdown, cueMagic);
         return reveal;
       }).catch(error => {
         loadingReveal = null;
@@ -646,6 +725,7 @@ body, h1, p { margin: 0; }
     revealRun++;
     reveal?.clear();
     scene.dataset.state = 'countdown';
+    cueMagic('reset');
     clock.removeAttribute('aria-hidden');
     button.disabled = false;
     status.textContent = focus ? 'Обратный отсчёт продолжен.' : '';
@@ -664,10 +744,14 @@ body, h1, p { margin: 0; }
     clearTimeout(timer);
     button.disabled = true;
     try {
-      const [sequence] = await Promise.all([prepareReveal(), prepareVortex().catch(console.error)]);
+      // Stopping the timer and starting the calculation never depend on WebGL
+      // compilation. The static interior is already in place on a cold visit.
+      const [sequence] = await Promise.all([prepareReveal(), useMagic ? null : prepareVortex().catch(console.error)]);
       if (run !== revealRun) return;
       const oldPositions = digits.map(digit => digit.getBoundingClientRect());
       scene.dataset.state = 'zoom';
+      sequence.freezeClock?.(snapshot);
+      cueMagic('convergence');
       clock.setAttribute('aria-hidden', 'true');
       if (!reducedMotion.matches) {
         const newPositions = digits.map(digit => digit.getBoundingClientRect());
@@ -1065,6 +1149,54 @@ body, h1, p { margin: 0; }
 
   const orb = scene.querySelector('.moment-orb');
   const vortexCanvas = orb.querySelector('.moment-vortex');
+  const volume = orb.querySelector('.moment-volume');
+  const finalFigure = scene.querySelector('.moment-result');
+  let magicOrb, magicLoading, magicStage = 'idle';
+
+  function alignMagicFocus() {
+    if (!magicOrb || finalFigure.hidden) return;
+    const disk = volume.getBoundingClientRect();
+    const figure = finalFigure.getBoundingClientRect();
+    if (!disk.width || !disk.height || !figure.height) return;
+    const x = (figure.left + figure.width / 2 - disk.left) / disk.width;
+    const y = (figure.top + figure.height / 2 - disk.top) / disk.height;
+    magicOrb.setFocus(x * 2 - 1, 1 - y * 2);
+  }
+  function cueMagic(stage) {
+    if (!useMagic) return;
+    magicStage = stage;
+    if (!magicOrb) return;
+    if (stage === 'reset') magicOrb.setSuspended(false);
+    if (stage === 'reveal') alignMagicFocus();
+    magicOrb.setState(stage);
+  }
+  function prepareMagic() {
+    if (magicOrb || document.hidden) return;
+    if (!magicLoading) {
+      magicLoading = import('./magic-orb/MagicOrb.js?landing=2').then(({ MagicOrb }) => {
+        // A late download must not replay a flash that the static scene has
+        // already shown. The cached module mounts on the next countdown.
+        if (magicStage === 'reveal' || ['exit', 'reward'].includes(scene.dataset.state)) return;
+        magicOrb = new MagicOrb({ surface: volume, canvas: vortexCanvas });
+        const syncStage = () => {
+          const phase = scene.dataset.state;
+          magicOrb.setSuspended(phase === 'reward');
+          if (['pairs', 'sum', 'number'].includes(phase)) alignMagicFocus();
+        };
+        new MutationObserver(syncStage).observe(scene, { attributes: true, attributeFilter: ['data-state'] });
+        new ResizeObserver(() => {
+          if (['zoom', 'pairs', 'sum', 'number'].includes(scene.dataset.state)) alignMagicFocus();
+        }).observe(volume);
+        syncStage();
+        if (magicStage === 'convergence' && scene.dataset.state !== 'zoom') {
+          magicOrb.setState('convergence', 1);
+        } else if (magicStage !== 'idle') {
+          cueMagic(magicStage);
+        }
+      }).finally(() => { magicLoading = null; });
+    }
+    return magicLoading;
+  }
   let orbitMotion, orbitLoading;
   function syncOrbitMotion() {
     orbitMotion?.sync(document.hidden || scene.dataset.state === 'reward', reducedMotion.matches);
@@ -1121,6 +1253,7 @@ body, h1, p { margin: 0; }
   }
 
   async function prepareVortex() {
+    if (useMagic) return prepareMagic();
     if (useOrbit) return prepareOrbit();
     if (vortex || document.hidden || scene.dataset.state !== 'countdown') return;
     if (!preparingVortex) {
@@ -1221,10 +1354,11 @@ body, h1, p { margin: 0; }
     const dt = previousTime ? Math.min((now - previousTime) / 1000, 0.06) : 0;
     previousTime = now;
     if (scene.dataset.state !== 'reward') {
-      if (!useOrbit) {
+      if (useParticles) {
         vortexTime += dt;
         paintVortex();
       }
+      if (useMagic && scene.dataset.state === 'zoom') alignMagicFocus();
       // Keep the sphere alive during the camera move while the distant scenery rests.
       if (scene.dataset.state !== 'countdown') {
         frame = requestAnimationFrame(animate);
