@@ -156,6 +156,11 @@ body, h1, p { margin: 0; }
 .moment-vortex {
   inset: 0; width: 100%; height: 100%;
 }
+.moment-orbit-art {
+  position: absolute; inset: 0; pointer-events: none; contain: paint;
+  transform: translateZ(0);
+}
+.moment-orbit-art svg { display: block; width: 100%; height: 100%; }
 .moment-clock, .moment-clock-caption, .moment-result { text-shadow: 0 1px 4px #0e123280; }
 /* Match the optical rim inside the image's asymmetric transparent margins. */
 .moment-glass { left: -4.35%; top: -6.4%; width: 110.15%; height: 108.9%; }
@@ -579,13 +584,18 @@ body, h1, p { margin: 0; }
   const desktop = matchMedia('(width > 800px)');
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
+  const search = new URLSearchParams(location.search);
+  const useOrbit = search.get('orb') === 'orbit' && search.get('tune') !== '1';
+  if (useOrbit) scene.dataset.orb = 'orbit';
   let sceneAssets;
   function loadSceneAssets() {
     if (sceneAssets) return sceneAssets;
     const styles = ['moment-art.css', 'moment-reveal.css?mobile=1'].map(href =>
       Object.assign(document.createElement('link'), {rel:'stylesheet', href}));
-    const controls = Object.assign(document.createElement('script'), {src:'moment-vortex.js?preset=1344'});
-    const assets = [...styles, controls];
+    const assets = [...styles];
+    if (!useOrbit) {
+      assets.push(Object.assign(document.createElement('script'), {src:'moment-vortex.js?preset=1344'}));
+    }
     sceneAssets = Promise.all(assets.map(asset => new Promise((resolve, reject) => {
       asset.onload = resolve;
       asset.onerror = () => reject(new Error('Ошибка загрузки ' + (asset.href || asset.src)));
@@ -1055,6 +1065,39 @@ body, h1, p { margin: 0; }
 
   const orb = scene.querySelector('.moment-orb');
   const vortexCanvas = orb.querySelector('.moment-vortex');
+  let orbitMotion, orbitLoading;
+  function syncOrbitMotion() {
+    orbitMotion?.sync(document.hidden || scene.dataset.state === 'reward', reducedMotion.matches);
+  }
+  function prepareOrbit() {
+    if (orbitMotion || document.hidden) return;
+    if (!orbitLoading) {
+      const source = fetch('moment-orbit.svg').then(response => {
+        if (!response.ok) throw new Error('Не удалось загрузить орбиту');
+        return response.text();
+      });
+      orbitLoading = Promise.all([source, import('./moment-orbit-motion.js')])
+        .then(([source, {mountOrbit}]) => {
+          const root = new DOMParser().parseFromString(source, 'image/svg+xml').documentElement;
+          if (root.localName !== 'svg') throw new Error('Неверный формат орбиты');
+          const layer = document.createElement('span');
+          layer.className = 'moment-orbit-art';
+          layer.setAttribute('aria-hidden', 'true');
+          vortexCanvas.before(layer);
+          try {
+            orbitMotion = mountOrbit(layer, root);
+          } catch (error) {
+            layer.remove();
+            throw error;
+          }
+          vortexCanvas.remove();
+          orb.classList.add('is-live');
+          new MutationObserver(syncOrbitMotion).observe(scene, {attributes:true, attributeFilter:['data-state']});
+          syncOrbitMotion();
+        }).finally(() => { orbitLoading = null; });
+    }
+    return orbitLoading;
+  }
   let vortex, tuner, phoneSettings, vortexTime = 0, lastVortexPaint = -Infinity;
   let preparingVortex, vortexSizeChanged = false;
 
@@ -1078,6 +1121,7 @@ body, h1, p { margin: 0; }
   }
 
   async function prepareVortex() {
+    if (useOrbit) return prepareOrbit();
     if (vortex || document.hidden || scene.dataset.state !== 'countdown') return;
     if (!preparingVortex) {
       preparingVortex = Promise.all([loadSceneAssets(), import('./moment-vortex-v3.js?dust=8400')])
@@ -1177,8 +1221,10 @@ body, h1, p { margin: 0; }
     const dt = previousTime ? Math.min((now - previousTime) / 1000, 0.06) : 0;
     previousTime = now;
     if (scene.dataset.state !== 'reward') {
-      vortexTime += dt;
-      paintVortex();
+      if (!useOrbit) {
+        vortexTime += dt;
+        paintVortex();
+      }
       // Keep the sphere alive during the camera move while the distant scenery rests.
       if (scene.dataset.state !== 'countdown') {
         frame = requestAnimationFrame(animate);
@@ -1199,6 +1245,7 @@ body, h1, p { margin: 0; }
   }
 
   function sync() {
+    syncOrbitMotion();
     releaseScenePointer();
     cancelAnimationFrame(frame);
     previousTime = 0;
