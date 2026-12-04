@@ -1,0 +1,1434 @@
+/* Spazmalgon × TNT · Clean Rebuild Stylesheet
+   Delicate starry preloader, choreographed entrance, unhurried finale,
+   updated headline + instructions link, zero base64 bloat. */
+
+@font-face {
+  font-family: "Moment Inter";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../fonts/inter-var.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Moment Akrobat";
+  font-style: normal;
+  font-weight: 300;
+  font-display: swap;
+  src: url("../fonts/akrobat-light.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Moment Myriad";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../fonts/myriad-bold.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Moment Myriad";
+  font-style: italic;
+  font-weight: 600;
+  font-display: swap;
+  src: url("../fonts/myriad-semibold-italic.woff2") format("woff2");
+}
+
+:root {
+  color-scheme: dark;
+  background: #080b20;
+  color: #fff8ff;
+  font-family: "Moment Inter", Inter, system-ui, -apple-system, sans-serif;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+body, h1, h2, p {
+  margin: 0;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ==========================================================================
+   Root Scene & Responsive Coordinate Unit (--u)
+   ========================================================================== */
+
+.moment {
+  --frame-height: min(max(100svh, 620px), 120vw);
+  --u: calc(var(--frame-height) / 900);
+  --camera-in: 980ms;
+  --camera-ease: cubic-bezier(0.32, 0, 0.18, 1);
+  --sky-url: url("../assets/sky.webp");
+  --ground-url: url("../assets/ground.webp");
+
+  position: relative;
+  display: block;
+  isolation: isolate;
+  overflow: hidden;
+  height: max(100svh, 620px);
+  background: #080b20;
+  color: #fff;
+  font-family: "Moment Inter", Inter, Arial, sans-serif;
+  font-optical-sizing: none;
+  -webkit-font-smoothing: antialiased;
+  text-align: center;
+}
+
+.moment.is-wide-art {
+  --sky-url: url("../assets/sky-wide.webp");
+  --ground-url: url("../assets/ground-wide.webp");
+}
+
+.moment-scenery,
+.moment-orb-layer,
+.moment-stage {
+  position: absolute;
+  top: 50%;
+  height: var(--frame-height);
+  transform: translateY(-50%);
+}
+
+.moment-scenery {
+  left: 50%;
+  width: max(100%, calc(var(--frame-height) * 1.6));
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.moment-orb-layer,
+.moment-stage {
+  inset-inline: 0;
+  pointer-events: none;
+}
+
+.moment-stage {
+  z-index: 4;
+}
+
+/* ==========================================================================
+   Delicate Starry Preloader Overlay
+   ========================================================================== */
+
+.moment-preloader {
+  position: absolute;
+  z-index: 22;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at 50% 48%, rgba(8, 11, 32, 0.08) 0%, rgba(8, 11, 32, 0.36) 68%, rgba(6, 8, 24, 0.62) 100%);
+  opacity: 1;
+  transition: opacity 920ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear;
+}
+
+.moment[data-loading="ready"] .moment-preloader {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 920ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 940ms;
+}
+
+.moment-preloader-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  transition: transform 760ms cubic-bezier(0.22, 1, 0.36, 1), opacity 620ms ease-out;
+}
+
+.moment[data-loading="ready"] .moment-preloader-inner {
+  opacity: 0;
+  transform: scaleX(1.08);
+}
+
+.moment-preloader-track {
+  position: relative;
+  width: min(230px, 56vw);
+  height: 1px;
+  background: rgba(214, 206, 245, 0.16);
+  overflow: visible;
+}
+
+.moment-preloader-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 100%;
+  transform-origin: left center;
+  transform: scaleX(var(--load-progress, 0));
+  background: linear-gradient(90deg, rgba(126, 206, 255, 0.45) 0%, #98d8ff 38%, #d6adff 74%, #ffe5ad 100%);
+  box-shadow: 0 0 8px rgba(176, 198, 255, 0.55);
+}
+
+.moment-preloader-tip {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--load-progress, 0) * 100%);
+  width: 10px;
+  height: 10px;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffffff 0%, #ffebc0 30%, rgba(186, 212, 255, 0.35) 60%, transparent 100%);
+  opacity: calc(min(1, var(--load-progress, 0) * 8));
+}
+
+.moment-preloader-pct {
+  font: 300 11px / 1 "Moment Inter", Inter, sans-serif;
+  letter-spacing: 0.18em;
+  font-variant-numeric: tabular-nums;
+  color: rgba(236, 224, 248, 0.72);
+  text-shadow: 0 0 12px rgba(168, 176, 255, 0.35);
+}
+
+/* Hide scene elements until preloader completes so they enter in a clean choreographed wave */
+.moment[data-loading="true"] :is(
+  .moment-ground,
+  .moment-orb-layer,
+  .moment-brands,
+  .moment-heading,
+  .moment-clock-caption,
+  .moment-clock,
+  .moment-intro,
+  .moment-button,
+  .moment-footer
+) {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* Choreographed unhurried staggered entrance right after preloader reaches 100% */
+@media (prefers-reduced-motion: no-preference) {
+  .moment[data-loading="ready"][data-state="countdown"] .moment-ground {
+    animation: scene-rise 1180ms cubic-bezier(0.22, 1, 0.36, 1) 180ms backwards;
+  }
+  .moment[data-loading="ready"][data-state="countdown"] .moment-orb-layer {
+    animation: orb-emerge 1260ms cubic-bezier(0.22, 1, 0.36, 1) 340ms backwards;
+  }
+  .moment[data-loading="ready"][data-state="countdown"] .moment-brands {
+    animation: gentle-appear 900ms cubic-bezier(0.22, 1, 0.36, 1) 660ms backwards;
+  }
+  .moment[data-loading="ready"][data-state="countdown"] .moment-heading {
+    animation: gentle-appear 980ms cubic-bezier(0.22, 1, 0.36, 1) 820ms backwards;
+  }
+  .moment[data-loading="ready"][data-state="countdown"] .moment-clock-caption,
+  .moment[data-loading="ready"][data-state="countdown"] .moment-clock {
+    animation: gentle-appear 960ms cubic-bezier(0.22, 1, 0.36, 1) 1060ms backwards;
+  }
+  .moment[data-loading="ready"][data-state="countdown"] .moment-intro {
+    animation: gentle-appear 920ms cubic-bezier(0.22, 1, 0.36, 1) 1280ms backwards;
+  }
+  .moment[data-loading="ready"][data-state="countdown"] .moment-button {
+    animation: gentle-appear 940ms cubic-bezier(0.22, 1, 0.36, 1) 1460ms backwards;
+  }
+  .moment[data-loading="ready"][data-state="countdown"] .moment-footer {
+    animation: gentle-appear 920ms cubic-bezier(0.22, 1, 0.36, 1) 1640ms backwards;
+  }
+
+  @keyframes scene-rise {
+    from {
+      opacity: 0;
+      transform: translateY(18px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @keyframes orb-emerge {
+    from {
+      opacity: 0;
+      transform: translateY(-50%) scale(0.94) translateY(16px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(-50%);
+    }
+  }
+
+  @keyframes gentle-appear {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}
+
+/* ==========================================================================
+   Scenery: Sky Nebula, Comets, Snow Ridge, Dusk Fade
+   ========================================================================== */
+
+.moment-nebula {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+}
+
+.moment-nebula::before {
+  content: "";
+  position: absolute;
+  left: 49.7%;
+  top: 33.74%;
+  translate: -50% -50%;
+  width: 110.07%;
+  aspect-ratio: 1585 / 992;
+  background: var(--sky-url) center / 100% 100% no-repeat;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 80%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 80%, transparent 100%);
+}
+
+.moment-comet-sky {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 50%;
+  translate: -50% 0;
+  width: min(100%, 100vw);
+  height: 55%;
+  overflow: hidden;
+  pointer-events: none;
+  transition: opacity 260ms ease-out;
+}
+
+.moment:not([data-state="countdown"], [data-state="reward"]) .moment-comet-sky {
+  opacity: 0;
+}
+
+.moment-comet {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  opacity: 0;
+}
+
+.moment-comet::after {
+  content: "";
+  position: absolute;
+  left: -7px;
+  top: -6px;
+  width: 14px;
+  height: 12px;
+  background: radial-gradient(ellipse, #fff 0 11%, #eef5ffed 17%, var(--comet-color) 25%, transparent 68%);
+}
+
+.moment-comet-wake {
+  position: absolute;
+  right: 0;
+  top: -3px;
+  width: var(--comet-tail);
+  height: 6px;
+  transform-origin: right center;
+  background: linear-gradient(90deg, transparent, var(--comet-color) 68%, #edf3ff 97%, #fff);
+  clip-path: polygon(0 53%, 72% 21%, 94% 28%, 100% 44%, 100% 58%, 84% 73%, 55% 60%);
+}
+
+.moment-ground {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  top: 63.64%;
+  translate: -50% -22.9%;
+  width: 101.4%;
+  aspect-ratio: 1460.209 / 390.163;
+  background: var(--ground-url) center / 100% 100% no-repeat;
+  mask-image: linear-gradient(to bottom, #000 81%, #000e 87%, #0008 94%, transparent);
+  transition: opacity 560ms ease-in-out, transform 840ms ease-in-out;
+}
+
+.moment:is([data-state="zoom"], [data-state="calc"]) .moment-ground {
+  opacity: 0.78;
+}
+
+.moment-dusk {
+  position: absolute;
+  z-index: 3;
+  inset: 69% 0 0;
+  background: linear-gradient(180deg, #080b2000, #090c2520 22%, #0c0e3088 58%, #0b0b23ed 91%);
+}
+
+.moment-scenery::after {
+  content: "";
+  position: absolute;
+  inset: 100% 0 auto;
+  height: 100vh;
+  background: #0b0b23;
+}
+
+.moment-snow {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  mask-image: linear-gradient(to bottom, #000 87%, transparent 95%);
+}
+
+.moment[data-loading="true"] .moment-snow {
+  mask-image: none;
+}
+
+/* ==========================================================================
+   Crystal Ball, WebGL Volume, Glass Caustics & Mount
+   ========================================================================== */
+
+.moment-orb-layer {
+  transition: opacity 480ms ease-out;
+}
+
+.moment[data-state="reward"] .moment-orb-layer {
+  visibility: hidden;
+  opacity: 0;
+}
+
+.moment-orb-layer::after {
+  content: "";
+  position: absolute;
+  inset: 71.7% 0 auto;
+  height: 30%;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(180deg, #170b2400, #170b2429 29%, #170b24b3 56%, #170b24 80%);
+  transition: opacity 520ms ease-in-out;
+}
+
+.moment:is([data-state="zoom"], [data-state="calc"], [data-state="hero"]) .moment-orb-layer::after {
+  opacity: 1;
+}
+
+.moment-shadow {
+  position: absolute;
+  left: calc(50% + 33.012 * var(--u));
+  top: 10.416%;
+  translate: -50% 0;
+  width: calc(553.104 * var(--u));
+  height: calc(584.571 * var(--u));
+  background: url("../assets/shadow.webp") center / 100% 100% no-repeat;
+  transition: opacity 420ms ease-in-out;
+}
+
+.moment:not([data-state="countdown"]) .moment-shadow {
+  opacity: 0;
+}
+
+.moment-orb {
+  position: absolute;
+  left: calc(50% - 1.36 * var(--u));
+  top: 17.9%;
+  translate: -50% 0;
+  width: calc(505.633 * var(--u));
+  aspect-ratio: 1;
+  transform-origin: center top;
+  transition: transform var(--camera-in) var(--camera-ease);
+  will-change: transform;
+}
+
+.moment-orb::before {
+  content: "";
+  position: absolute;
+  left: 11.72%;
+  top: 3.125%;
+  width: 74.22%;
+  height: 75.6%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 42%, #0a1034d9 10%, #10143ac2 70%, #15163790 96%);
+  opacity: 0;
+  transition: opacity 540ms ease-in-out;
+}
+
+.moment:not([data-state="countdown"]) .moment-orb::before {
+  opacity: 1;
+}
+
+/* Camera Positions: Zoom -> Calc -> Hero -> Unhurried Exit */
+.moment:is([data-state="zoom"], [data-state="calc"], [data-state="hero"]) .moment-orb {
+  transform: translate(calc(14.022 * var(--u)), calc(-149.104 * var(--u))) scale(3.7297);
+}
+
+.moment:is([data-state="exit"], [data-state="dock"], [data-state="reward"]) .moment-orb {
+  transform: translate(calc(1.36 * var(--u)), max(108svh, calc(980 * var(--u)))) scale(3.7297);
+  transition: transform 1450ms cubic-bezier(0.38, 0, 0.28, 1);
+}
+
+.moment-bowl,
+.moment-globe {
+  position: absolute;
+  inset: 0;
+}
+
+.moment-bowl {
+  clip-path: polygon(
+    0 0, 100% 0, 100% 69.15%, 73.1% 69.15%, 71.5% 70.3%,
+    69% 70.75%, 64% 71%, 49% 71.15%, 35% 71%, 29.3% 70.75%,
+    26.6% 70.3%, 24.7% 69.15%, 0 69.15%
+  );
+}
+
+.moment-globe {
+  background: url("../assets/globe-mount.webp") center / 100% 100% no-repeat;
+  clip-path: polygon(
+    0 68.65%, 24.7% 68.65%, 26.6% 69.8%, 29.3% 70.25%,
+    35% 70.5%, 49% 70.65%, 64% 70.5%, 69% 70.25%, 71.5% 69.8%,
+    73.1% 68.65%, 100% 68.65%, 100% 100%, 0 100%
+  );
+}
+
+.moment-volume {
+  position: absolute;
+  left: 11.72%;
+  top: 3.125%;
+  width: 74.22%;
+  height: 75.6%;
+  border-radius: 50%;
+  overflow: hidden;
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse at 50% 49%, #0b1033ed 8%, #0b103380 56%, transparent 85%),
+    linear-gradient(118deg, #123f93bc, #2214484d 49%, #9f147bac),
+    url("../assets/orb-fallback.webp") center / cover,
+    #0b1033;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .moment[data-loading="ready"][data-state="countdown"] .moment-volume {
+    pointer-events: auto;
+  }
+}
+
+.moment-vortex {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 380ms ease-out;
+}
+
+.moment-volume[data-render="webgl"][data-ready="true"] .moment-vortex {
+  opacity: 1;
+}
+
+.moment-glass {
+  position: absolute;
+  z-index: 2;
+  left: -4.35%;
+  top: -6.4%;
+  width: 110.15%;
+  height: 108.9%;
+  background: url("../assets/glass.svg") center / 100% 100% no-repeat;
+  pointer-events: none;
+}
+
+.moment-volume::before,
+.moment-volume::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+}
+
+.moment-volume::before {
+  background-image: url("../assets/glass.svg#glint-cyan");
+  left: 10%;
+  top: 6%;
+  width: 31%;
+  height: 27%;
+  opacity: 0.56;
+  transform-origin: 129% 163%;
+}
+
+.moment-volume::after {
+  background-image: url("../assets/glass.svg#glint-rose");
+  left: 65%;
+  top: 6%;
+  width: 29%;
+  height: 28%;
+  opacity: 0.5;
+  transform-origin: -52% 157%;
+}
+
+@media (width > 800px) and (prefers-reduced-motion: no-preference) {
+  .moment:not([data-state="countdown"], [data-state="reward"]) .moment-volume::before {
+    animation: caustic-cyan 7.2s cubic-bezier(0.42, 0, 0.32, 1) both;
+  }
+  .moment:not([data-state="countdown"], [data-state="reward"]) .moment-volume::after {
+    animation: caustic-rose 7.8s cubic-bezier(0.38, 0, 0.36, 1) both;
+  }
+  @keyframes caustic-cyan {
+    0% { transform: rotate(0deg); opacity: 0.56; }
+    32% { transform: rotate(5.2deg); opacity: 0.88; }
+    72% { transform: rotate(1.8deg); opacity: 0.42; }
+    100% { transform: rotate(-1.4deg); opacity: 0.62; }
+  }
+  @keyframes caustic-rose {
+    0% { transform: rotate(0deg); opacity: 0.5; }
+    45% { transform: rotate(-4deg); opacity: 0.36; }
+    78% { transform: rotate(-0.8deg); opacity: 0.84; }
+    100% { transform: rotate(1.8deg); opacity: 0.58; }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .moment[data-state="hero"]:has(.moment-volume[data-render="static"])::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    translate: -50% -50%;
+    width: calc(320 * var(--u));
+    aspect-ratio: 1;
+    border-radius: 50%;
+    pointer-events: none;
+    background: radial-gradient(circle, #f8e6ff99 0, #a485ff40 16%, transparent 58%, #86cfff66 63%, transparent 70%);
+    animation: static-flash 680ms ease-out both;
+  }
+  @keyframes static-flash {
+    from { opacity: 0; scale: 0.14; }
+    24% { opacity: 0.85; }
+    to { opacity: 0; scale: 1.75; }
+  }
+}
+
+/* ==========================================================================
+   Brands, Start Screen Typography, Countdown & Stop Button
+   ========================================================================== */
+
+.moment-brands {
+  position: absolute;
+  z-index: 4;
+  inset: calc(24 * var(--u)) 2.73% auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  pointer-events: none;
+}
+
+.moment-tnt {
+  position: relative;
+  overflow: hidden;
+  width: calc(80 * var(--u));
+  height: calc(26.8 * var(--u));
+}
+
+.moment-tnt::before {
+  content: "";
+  position: absolute;
+  width: 99.82%;
+  height: 160.45%;
+  left: 0.09%;
+  top: -30.23%;
+  background: url("../assets/logo-tnt.webp") center / 100% 100% no-repeat;
+}
+
+.moment-teva {
+  width: calc(82.7 * var(--u));
+  height: calc(29.16 * var(--u));
+  background: url("../assets/logo-teva.webp") center / 100% 100% no-repeat;
+}
+
+.moment-heading,
+.moment-intro,
+.moment-clock-caption {
+  position: absolute;
+  inset-inline: 0;
+  margin-inline: auto;
+  transition: opacity 420ms ease-out, visibility 0s linear;
+}
+
+.moment-heading {
+  top: 9.35%;
+  font-size: calc(47 * var(--u));
+  line-height: calc(46 * var(--u));
+  font-weight: 700;
+  font-variation-settings: "opsz" 20;
+}
+
+.moment-heading::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  top: calc(100% + 10 * var(--u));
+  width: min(60%, calc(620 * var(--u)));
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #afa8ff36 30%, #dad9ffbd 49%, #fff 50%, #dad9ffbd 51%, #afa8ff36 70%, transparent);
+}
+
+.moment-glint {
+  position: absolute;
+  display: block;
+  pointer-events: none;
+  overflow: visible;
+  translate: -50% -50%;
+}
+
+.moment-glint--title {
+  left: 50%;
+  top: calc(100% + 10 * var(--u));
+  width: calc(53 * var(--u));
+  height: calc(30 * var(--u));
+  color: #a593ff;
+}
+
+.moment-clock-caption,
+.moment-clock small {
+  font-size: max(9px, calc(10 * var(--u)));
+  font-weight: 600;
+  line-height: calc(14 * var(--u));
+  text-shadow: 0 1px 4px #0e123280;
+}
+
+.moment-clock-caption {
+  top: 32.19%;
+}
+
+.moment-clock {
+  position: absolute;
+  top: 36.27%;
+  left: 50%;
+  translate: -50% 0;
+  display: grid;
+  grid-template-columns: repeat(4, calc(67.81 * var(--u)));
+  text-shadow: 0 2px 6px #0e123299;
+}
+
+.moment-clock > span {
+  position: relative;
+  display: grid;
+  justify-items: center;
+}
+
+.moment-clock b {
+  font-family: "Moment Myriad", "Moment Inter", Arial, sans-serif;
+  font-size: calc(41 * var(--u));
+  line-height: calc(40 * var(--u));
+  font-weight: 700;
+  font-variant-numeric: lining-nums tabular-nums;
+  letter-spacing: -0.02em;
+  color: #fff9ff;
+}
+
+.moment-clock small {
+  margin-top: calc(13.46 * var(--u));
+  transition: opacity 180ms ease-out;
+}
+
+.moment-clock > span + span::before {
+  content: ":";
+  position: absolute;
+  top: calc(8.42 * var(--u));
+  left: 0;
+  translate: -50% 0;
+  font-size: calc(17 * var(--u));
+  line-height: calc(21 * var(--u));
+  color: #ffe39e;
+  transition: opacity 180ms ease-out;
+}
+
+.moment:not([data-state="countdown"]) .moment-clock {
+  visibility: hidden;
+  opacity: 0;
+}
+
+.moment-intro {
+  top: 73.67%;
+  width: min(94%, calc(970 * var(--u)));
+  font-size: calc(27 * var(--u));
+  line-height: calc(24 * var(--u));
+  letter-spacing: -0.01em;
+  text-shadow: 0 6px 14px #000000fa, 0 25px 25px #000000d9, 0 57px 34px #0008;
+}
+
+.moment-button {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  top: 79.6%;
+  width: calc(310.08 * var(--u));
+  height: calc(67.46 * var(--u));
+  border: 0;
+  border-radius: 999px;
+  padding: 0 0 calc(0.78 * var(--u));
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+  pointer-events: auto;
+  font: 600 calc(21 * var(--u)) / 1 "Moment Inter", Inter, Arial, sans-serif;
+  letter-spacing: -0.01em;
+  isolation: isolate;
+  touch-action: manipulation;
+  transition: opacity 420ms ease-out, visibility 0s linear, scale 160ms ease-out;
+}
+
+.moment-button::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: -18.96%;
+  left: 0;
+  width: 100%;
+  height: 136.68%;
+  background: url("../assets/button-stop.svg") center / 100% 100% no-repeat;
+  transition: filter 180ms ease-out;
+}
+
+.moment-glint--button {
+  left: 50%;
+  width: 26%;
+  height: 67%;
+  color: #ffa044;
+  transition: opacity 160ms ease-out;
+}
+
+.moment-glint--top { top: 0; }
+.moment-glint--bottom { top: 100%; }
+
+.moment-button:focus-visible {
+  outline: 2px solid #fff3cc;
+  outline-offset: 5px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .moment-button:hover::before {
+    filter: brightness(1.26);
+  }
+}
+
+.moment-button:active {
+  scale: 0.975;
+}
+
+.moment:not([data-state="countdown"]) :is(.moment-heading, .moment-intro, .moment-clock-caption, .moment-button) {
+  opacity: 0;
+  visibility: hidden;
+  transition-delay: 0s, 420ms;
+  pointer-events: none;
+}
+
+/* ==========================================================================
+   Full-Stage Digit Alchemy Canvas
+   ========================================================================== */
+
+.moment-alchemy {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* ==========================================================================
+   Final Reward Card (Figma 121:3373 · New Headline, No Replay Button, Calmer Entrance)
+   ========================================================================== */
+
+.moment-reward {
+  --reward-u: min(var(--u), calc(100vw / 1280));
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  visibility: hidden;
+  pointer-events: none;
+  color: #fff8ff;
+  font-family: "Moment Myriad", "Moment Inter", Arial, sans-serif;
+}
+
+.moment-reward[data-stage="frame"],
+.moment-reward[data-stage="complete"] {
+  visibility: visible;
+}
+
+.moment-plaque,
+.moment-pack-copy,
+.moment-pack {
+  position: absolute;
+}
+
+.moment-plaque {
+  left: calc(50% - 559.39 * var(--reward-u));
+  top: calc(50% - 190 * var(--reward-u));
+  width: calc(502.89 * var(--reward-u));
+  aspect-ratio: 985 / 590;
+  background: url("../assets/plaque-crest.webp") center / 100% 100% no-repeat;
+  opacity: 0;
+  transform: scale(0.95) translateY(calc(10 * var(--reward-u)));
+  transition: opacity 920ms ease-out, transform 1020ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.moment-plaque::before {
+  content: "";
+  position: absolute;
+  left: 49.98%;
+  top: 29.54%;
+  translate: -50% -50%;
+  width: 24%;
+  height: 40%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 224, 152, 0.38) 0%, rgba(255, 206, 120, 0.14) 48%, transparent 72%);
+  opacity: 0;
+  transition: opacity 580ms ease-out;
+  pointer-events: none;
+}
+
+.moment-reward[data-stage="frame"] .moment-plaque,
+.moment-reward[data-stage="complete"] .moment-plaque {
+  opacity: 1;
+  transform: none;
+}
+
+.moment-reward[data-stage="frame"] .moment-plaque::before {
+  opacity: 1;
+}
+
+.moment-reward[data-stage="complete"] .moment-plaque::before {
+  opacity: 0.35;
+}
+
+.moment-badge-number {
+  position: absolute;
+  left: 49.98294%;
+  top: 29.54254%;
+  translate: -50% -50%;
+  width: 13.9165%;
+  height: 18.5855%;
+  font-size: 0;
+  line-height: 0;
+  color: #fff9ff;
+  opacity: 0;
+}
+
+.moment-reward[data-stage="complete"] .moment-badge-number {
+  opacity: 1;
+}
+
+.moment-badge-number svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 1px 4px rgba(10, 12, 34, 0.55));
+}
+
+.moment-reward[data-new-year] .moment-badge-number {
+  width: 13.5189%;
+  height: 8.6293%;
+}
+
+.moment-wish {
+  position: absolute;
+  left: 8%;
+  top: 63.55%;
+  translate: 0 -50%;
+  width: 84%;
+  font-style: italic;
+  font-weight: 600;
+  font-size: calc(18 * var(--reward-u));
+  line-height: 1.38;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.moment-wish-word {
+  display: inline-block;
+  opacity: 0;
+  filter: blur(2.5px);
+  transform: translateY(4px);
+  transition:
+    opacity 760ms cubic-bezier(0.22, 1, 0.36, 1) var(--word-delay, 0ms),
+    filter 780ms cubic-bezier(0.22, 1, 0.36, 1) var(--word-delay, 0ms),
+    transform 800ms cubic-bezier(0.22, 1, 0.36, 1) var(--word-delay, 0ms);
+}
+
+.moment-reward[data-stage="complete"] .moment-wish-word {
+  opacity: 1;
+  filter: blur(0);
+  transform: none;
+}
+
+/* Updated Finale Headline Block (Figma 121:3403 + 321:36) */
+.moment-pack-copy {
+  left: calc(50% + 76.5 * var(--reward-u));
+  top: calc(50% - 197.5 * var(--reward-u));
+  width: calc(592 * var(--reward-u));
+  text-align: left;
+  color: #fff;
+  opacity: 0;
+  transform: translateY(calc(12 * var(--reward-u)));
+  transition: opacity 920ms ease-out 240ms, transform 1040ms cubic-bezier(0.22, 1, 0.36, 1) 240ms;
+}
+
+.moment-pack-heading,
+.moment-pack-brand {
+  font-size: calc(44.168 * var(--reward-u));
+  line-height: 1.068;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-shadow: 0 3px 18px rgba(10, 12, 36, 0.55);
+}
+
+.moment-pack-brand {
+  margin-top: calc(30 * var(--reward-u));
+}
+
+.moment-pack-brand sup {
+  font-size: 0.54em;
+  vertical-align: super;
+  line-height: 0;
+  margin-left: 0.04em;
+}
+
+.moment-pack {
+  left: calc(50% + 66 * var(--reward-u));
+  top: calc(50% + 12 * var(--reward-u));
+  width: calc(505.42 * var(--reward-u));
+  height: calc(287.89 * var(--reward-u));
+  background: url("../assets/pack.webp") center / 100% 100% no-repeat;
+  opacity: 0;
+  transform: translateY(calc(16 * var(--reward-u)));
+  transition: opacity 920ms ease-out 100ms, transform 1040ms cubic-bezier(0.22, 1, 0.36, 1) 100ms;
+}
+
+.moment-reward[data-stage="frame"] :is(.moment-pack, .moment-pack-copy),
+.moment-reward[data-stage="complete"] :is(.moment-pack, .moment-pack-copy) {
+  opacity: 1;
+  transform: none;
+}
+
+/* ==========================================================================
+   Legal Footer + «Инструкция по применению» in Upper Divider Break (Figma 121:3373)
+   ========================================================================== */
+
+.moment-footer {
+  position: absolute;
+  z-index: 4;
+  bottom: max(5px, calc(8 * var(--u)));
+  inset-inline: 0;
+  color: #f0d7b4;
+  transition: opacity 520ms ease-out;
+}
+
+.moment:not([data-state="countdown"], [data-state="reward"]) .moment-footer {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.moment-footer-rule {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(16 * var(--u));
+  margin-inline: 8%;
+  min-height: calc(16 * var(--u));
+  margin-bottom: calc(4 * var(--u));
+}
+
+.moment-footer-rule::before,
+.moment-footer-rule::after {
+  content: "";
+  flex: 1 1 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #d7acc33a 28%, #e8c1ab57 100%);
+}
+
+.moment-footer-rule::after {
+  transform: scaleX(-1);
+}
+
+/* On Start Screen: continuous unbroken upper hairline (no instruction link) */
+.moment:not([data-state="reward"]) .moment-footer-rule {
+  gap: 0;
+}
+
+.moment:not([data-state="reward"]) .moment-instructions {
+  display: none;
+}
+
+.moment-instructions {
+  flex: none;
+  color: #dac8dc;
+  font: 400 max(11px, calc(12 * var(--u))) / 1.33 "Moment Inter", Inter, Arial, sans-serif;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  text-decoration-thickness: 1px;
+  pointer-events: auto;
+  transition: color 160ms ease-out;
+}
+
+.moment-instructions:hover,
+.moment-instructions:focus-visible {
+  color: #fff2dc;
+}
+
+.moment-instructions:focus-visible {
+  outline: 2px solid #fff3cc;
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+.moment-warning {
+  text-transform: uppercase;
+  font: 300 min(3.22vw, calc(45.5 * var(--u))) / 1 "Moment Akrobat", "Arial Narrow", sans-serif;
+  white-space: nowrap;
+}
+
+.moment-legal {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(14 * var(--u));
+  margin-top: calc(5 * var(--u));
+  padding-inline: 3%;
+  color: #d6c6bd;
+  font-size: max(10px, calc(11 * var(--u)));
+  line-height: calc(16 * var(--u));
+}
+
+.moment-legal::before,
+.moment-legal::after {
+  content: "";
+  flex: 1 1 0;
+  max-width: calc(212 * var(--u));
+  height: 1px;
+  background: linear-gradient(to right, transparent, #dbc5a55e);
+}
+
+.moment-legal::after {
+  transform: scaleX(-1);
+}
+
+/* ==========================================================================
+   Mobile Portrait (Figma 390 × 844 · Finale 142:3427)
+   ========================================================================== */
+
+@media (width <= 800px) {
+  .moment {
+    --scene-height: max(100svh, 560px);
+    --u: min(calc(100vw / 390), calc(var(--scene-height) / 844));
+    --frame-height: calc(844 * var(--u));
+    height: var(--scene-height);
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  .moment-scenery {
+    width: max(100%, calc(1040 * var(--u)));
+  }
+
+  .moment-scenery::before {
+    content: "";
+    position: absolute;
+    inset: calc((var(--frame-height) - var(--scene-height)) / 2) 0;
+    background:
+      radial-gradient(ellipse at 68% 42%, #4a458c 0%, #2c346c 25%, transparent 57%),
+      linear-gradient(165deg, #10204d 1%, #202654 38%, #493461 63%, #20142f 84%, #160c23);
+  }
+
+  .moment-scenery::after { display: none; }
+
+  .moment-ground {
+    width: max(100%, calc(1120 * var(--u)));
+    top: calc(485 * var(--u));
+  }
+
+  .moment:is([data-state="exit"], [data-state="dock"], [data-state="reward"]) .moment-ground {
+    transform: translateY(calc(118 * var(--u)));
+  }
+
+  .moment-dusk { inset: 64% 0 0; }
+
+  .moment-orb {
+    left: 50%;
+    top: calc(175.77 * var(--u));
+    width: calc(352.42 * var(--u));
+  }
+
+  .moment:is([data-state="zoom"], [data-state="calc"], [data-state="hero"]) .moment-orb {
+    transform: translateY(calc(-63.77 * var(--u))) scale(5.3512);
+  }
+
+  .moment:is([data-state="exit"], [data-state="dock"], [data-state="reward"]) .moment-orb {
+    transform: translateY(max(108svh, calc(860 * var(--u)))) scale(5.3512);
+  }
+
+  .moment-shadow {
+    left: calc(50% + 23 * var(--u));
+    top: calc(130 * var(--u));
+    width: calc(386 * var(--u));
+    height: calc(408 * var(--u));
+  }
+
+  .moment-brands {
+    top: max(env(safe-area-inset-top), calc(24 * var(--u)));
+    inset-inline: max(16px, calc(20 * var(--u)));
+  }
+
+  .moment-tnt { width: calc(63 * var(--u)); height: calc(21 * var(--u)); }
+  .moment-teva { width: calc(63 * var(--u)); height: calc(22 * var(--u)); }
+
+  .moment-heading {
+    top: calc(109 * var(--u));
+    font-size: calc(36 * var(--u));
+    line-height: calc(46 * var(--u));
+    white-space: nowrap;
+  }
+
+  .moment-heading::before,
+  .moment-glint--title { display: none; }
+
+  .moment-clock-caption { top: calc(262.7 * var(--u)); }
+  .moment-clock-caption,
+  .moment-clock small {
+    font-size: max(8px, calc(10 * var(--u)));
+    line-height: calc(14 * var(--u));
+  }
+
+  .moment-clock {
+    top: calc(292.3 * var(--u));
+    grid-template-columns: repeat(4, calc(50.9 * var(--u)));
+  }
+
+  .moment-clock b {
+    font-size: calc(26 * var(--u));
+    line-height: calc(31 * var(--u));
+  }
+
+  .moment-clock small { margin-top: calc(6.9 * var(--u)); }
+  .moment-clock > span + span::before {
+    top: calc(5.96 * var(--u));
+    font-size: calc(13 * var(--u));
+    line-height: calc(16 * var(--u));
+  }
+
+  .moment-intro {
+    top: calc(536 * var(--u));
+    width: 100%;
+    font-size: calc(20.9 * var(--u));
+    line-height: calc(18.6 * var(--u));
+  }
+
+  .moment-button {
+    top: calc(598.2 * var(--u));
+    min-height: 44px;
+  }
+
+  .moment-glint--button { opacity: 0.35; }
+
+  /* Mobile Finale Layout (Figma 142:3427) */
+  .moment-reward { --reward-u: var(--u); }
+
+  .moment-plaque {
+    left: calc(50% - 185.63 * var(--u));
+    top: calc(50% - 328 * var(--u));
+    width: calc(372.1 * var(--u));
+  }
+
+  .moment-wish {
+    font-size: calc(14 * var(--u));
+    line-height: 1.3;
+  }
+
+  .moment-pack-copy {
+    left: 50%;
+    translate: -50% 0;
+    top: calc(50% - 82 * var(--u));
+    width: calc(348 * var(--u));
+    text-align: center;
+  }
+
+  .moment-pack-copy .br-desktop {
+    display: none;
+  }
+
+  .moment-pack-heading {
+    font-size: calc(31 * var(--u));
+    line-height: 1.12;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+
+  .moment-pack-brand {
+    margin-top: calc(22 * var(--u));
+    font-size: calc(30 * var(--u));
+    line-height: 1.1;
+  }
+
+  .moment-pack {
+    left: calc(50% - 140.12 * var(--u));
+    top: calc(50% + 124 * var(--u));
+    width: calc(335.12 * var(--u));
+    height: calc(191.02 * var(--u));
+  }
+
+  .moment-footer {
+    bottom: max(env(safe-area-inset-bottom), calc(14 * var(--u)));
+    width: min(calc(100% - 24px), max(290px, calc(366 * var(--u))));
+    margin-inline: auto;
+    padding: 0;
+  }
+
+  .moment-footer-rule {
+    margin-inline: 0;
+    gap: calc(12 * var(--u));
+    margin-bottom: calc(6 * var(--u));
+  }
+
+  .moment:not([data-state="reward"]) .moment-footer-rule {
+    display: none;
+  }
+
+  .moment-instructions {
+    font-size: max(11px, calc(12 * var(--u)));
+  }
+
+  .moment-legal::before,
+  .moment-legal::after { display: none; }
+
+  .moment-warning {
+    text-transform: none;
+    white-space: normal;
+    color: #fff8ff;
+    font: 600 max(11px, calc(13 * var(--u))) / 1.31 "Moment Inter", Arial, sans-serif;
+  }
+
+  .moment-legal {
+    display: block;
+    padding: 0;
+    color: #dbc9e2;
+    margin-top: calc(7 * var(--u));
+    font-size: max(9px, calc(10 * var(--u)));
+    line-height: 1.45;
+  }
+}
+
+/* ==========================================================================
+   Low Landscape Phone (e.g. 667 × 375, 844 × 390)
+   ========================================================================== */
+
+@media (orientation: landscape) and (max-width: 1000px) and (max-height: 500px) {
+  .moment {
+    --scene-height: max(100svh, 320px);
+    --frame-height: var(--scene-height);
+    --u: calc(var(--scene-height) / 900);
+    height: var(--scene-height);
+    overflow: clip;
+  }
+
+  .moment-button {
+    min-height: 44px;
+    font-size: 15px;
+  }
+
+  .moment-footer {
+    inset-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right));
+    width: auto;
+  }
+
+  .moment-legal { line-height: 1.25; }
+
+  .moment-reward {
+    --plaque-width: min(42vw, calc(0.78 * var(--scene-height)), 380px);
+    top: 50%;
+    bottom: auto;
+    translate: 0 -50%;
+    height: var(--scene-height);
+  }
+
+  .moment-plaque {
+    left: 26%;
+    top: calc(46% - 0.34 * var(--plaque-width));
+    translate: -50% 0;
+    width: var(--plaque-width);
+  }
+
+  .moment-wish {
+    font-size: clamp(12px, 2.1vw, 15px);
+    line-height: 1.28;
+  }
+
+  .moment-pack-copy {
+    left: 53%;
+    translate: none;
+    top: 12%;
+    width: 43%;
+    text-align: left;
+  }
+
+  .moment-pack-heading,
+  .moment-pack-brand {
+    font-size: clamp(16px, min(3vw, 5.6svh), 26px);
+    line-height: 1.08;
+  }
+
+  .moment-pack-brand {
+    margin-top: clamp(8px, 2.4svh, 16px);
+  }
+
+  .moment-pack {
+    left: 53%;
+    top: 44%;
+    width: min(42vw, calc(0.66 * var(--scene-height)));
+    height: auto;
+    aspect-ratio: 505.416 / 287.889;
+  }
+
+  @media (max-width: 800px) {
+    .moment {
+      --u: calc(var(--scene-height) / 700);
+      --frame-height: calc(844 * var(--u));
+    }
+    .moment[data-state="countdown"] .moment-clock {
+      grid-template-columns: repeat(4, max(28px, calc(50.9 * var(--u))));
+    }
+    .moment[data-state="countdown"] .moment-clock b {
+      font-size: max(15px, calc(25 * var(--u)));
+    }
+    .moment-button { top: calc(574 * var(--u)); }
+  }
+
+  @media (min-width: 801px) {
+    .moment-intro { top: 69.5%; font-size: max(14px, calc(27 * var(--u))); }
+    .moment-button { top: 75%; }
+  }
+}
+
+/* ==========================================================================
+   Reduced Motion
+   ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .moment-comet-sky { display: none; }
+  .moment-wish-word {
+    opacity: 1 !important;
+    filter: none !important;
+    transform: none !important;
+  }
+}
